@@ -1,1 +1,3826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="HG Multiverse" />
+<meta name="theme-color" content="#090a0f" />
+<title>Hunger Games — Multiverse Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #08090d;
+    --bg-2: #101218;
+    --card: rgba(20, 23, 30, 0.88);
+    --card-solid: #151821;
+    --gold: #d4af37;
+    --gold-bright: #f2d57e;
+    --gold-dim: #8f7221;
+    --gold-line: rgba(212, 175, 55, 0.28);
+    --text: #f3f1ea;
+    --muted: #9b9ea8;
+    --crimson: #c92a35;
+    --crimson-bright: #ff5c66;
+    --crimson-bg: rgba(120, 14, 24, 0.28);
+    --amber: #e68a2e;
+    --sky-accent: #7da2d4;
+    --arena-accent: #d4af37;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+    --serif: 'Cinzel', Georgia, 'Times New Roman', serif;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
 
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #040508;
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  #app {
+    position: relative;
+    max-width: 480px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    background: radial-gradient(circle at 50% 0%, #171923 0%, #090a0f 52%, #06070a 100%);
+    overflow-x: hidden;
+    box-shadow: 0 0 60px rgba(0,0,0,0.85);
+  }
+
+  canvas.fx-canvas {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    height: 100dvh;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .screen {
+    position: relative;
+    z-index: 1;
+    display: none;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: calc(16px + var(--safe-top)) 16px calc(24px + var(--safe-bot));
+    animation: fadeIn 0.28s ease;
+  }
+
+  .screen.active { display: flex; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 18px rgba(212,175,55,0.28); }
+    50% { box-shadow: 0 0 32px rgba(212,175,55,0.55); }
+  }
+
+  @keyframes crimsonPulse {
+    0%, 100% { box-shadow: 0 0 16px rgba(201,42,53,0.3); }
+    50% { box-shadow: 0 0 34px rgba(255,60,72,0.62); }
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.25; transform: scale(0.9); }
+    50% { opacity: 0.95; transform: scale(1.2); }
+  }
+
+  @keyframes scanDrift {
+    0% { background-position: 0 0; }
+    100% { background-position: 0 24px; }
+  }
+
+  /* Typography & Gold Components */
+  .serif { font-family: var(--serif); }
+  .gold-text {
+    background: linear-gradient(180deg, #fae29b 0%, #d4af37 55%, #9d7d20 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .gold-line {
+    height: 1px;
+    border: none;
+    background: linear-gradient(90deg, transparent, rgba(212,175,55,0.55), transparent);
+    margin: 12px 0;
+  }
+  .crimson-line {
+    height: 1px;
+    border: none;
+    background: linear-gradient(90deg, transparent, rgba(255,70,80,0.65), transparent);
+    margin: 12px 0;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    min-height: 40px;
+  }
+  .top-bar-title {
+    flex: 1;
+    text-align: center;
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    letter-spacing: 0.14em;
+    font-weight: 700;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+  }
+  .top-bar-title small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 500;
+    margin-top: 2px;
+    text-transform: none;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--gold-line);
+    background: rgba(18, 21, 28, 0.8);
+    color: var(--gold-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-size: 1rem;
+  }
+  .icon-btn:active { transform: scale(0.95); }
+
+  .pill-btn {
+    border: 1px solid var(--gold-line);
+    background: rgba(20,23,31,0.85);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .pill-btn.gold { color: var(--gold-bright); border-color: rgba(212,175,55,0.5); }
+  .pill-btn.crimson { color: #ff8f96; border-color: rgba(255,80,90,0.45); background: rgba(90,14,22,0.35); }
+  .pill-btn:active { transform: scale(0.96); }
+
+  .btn-gold {
+    width: 100%;
+    padding: 15px 18px;
+    border: 1px solid #f7e19c;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #ebd07f 0%, #c9a12b 60%, #a5801b 100%);
+    color: #14120b;
+    font-family: var(--serif);
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5), 0 0 20px rgba(212,175,55,0.25);
+    transition: transform 0.12s ease, opacity 0.2s;
+  }
+  .btn-gold:active { transform: scale(0.98); }
+  .btn-gold:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-crimson {
+    width: 100%;
+    padding: 15px 18px;
+    border: 1px solid #ff7c84;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #d13842 0%, #9b1d26 65%, #73121a 100%);
+    color: #fff6f6;
+    font-family: var(--serif);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55), 0 0 22px rgba(201,42,53,0.4);
+  }
+  .btn-crimson:active { transform: scale(0.98); }
+
+  .btn-outline {
+    width: 100%;
+    padding: 12px 16px;
+    border: 1px solid var(--gold-line);
+    border-radius: 12px;
+    background: rgba(20, 23, 30, 0.72);
+    color: var(--gold-bright);
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-outline:active { transform: scale(0.98); }
+
+  .btn-ghost-danger {
+    border: 1px solid rgba(201, 42, 53, 0.45);
+    background: rgba(110, 20, 28, 0.22);
+    color: #f38b93;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--gold-line);
+    border-radius: 16px;
+    padding: 16px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    margin-bottom: 12px;
+  }
+
+  .sticky-footer {
+    position: sticky;
+    bottom: 0;
+    margin: auto -16px calc(-24px - var(--safe-bot));
+    padding: 12px 16px calc(16px + var(--safe-bot));
+    background: linear-gradient(180deg, rgba(8,9,13,0) 0%, rgba(8,9,13,0.92) 28%, rgba(8,9,13,0.98) 100%);
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Avatar */
+  .avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 1.5px solid rgba(212,175,55,0.5);
+    background: #141720;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-weight: 700;
+    color: #f6e3a8;
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+    position: relative;
+  }
+  .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .avatar.sm { width: 38px; height: 38px; border-radius: 9px; font-size: 0.85rem; }
+  .avatar.xs { width: 30px; height: 30px; border-radius: 7px; font-size: 0.7rem; }
+  .avatar.lg { width: 88px; height: 88px; border-radius: 16px; font-size: 1.7rem; }
+  .avatar.dead { filter: grayscale(1) contrast(1.12) brightness(0.76); border-color: rgba(180,185,195,0.45); }
+
+  /* SCREEN 1: FIERY SPLASH */
+  #screen-splash {
+    background: transparent;
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    padding-top: calc(18vh + var(--safe-top));
+    padding-bottom: calc(12vh + var(--safe-bot));
+  }
+  .splash-brand {
+    position: relative;
+    z-index: 2;
+  }
+  .splash-crest {
+    width: 102px;
+    height: 102px;
+    margin: 0 auto 14px;
+    filter: drop-shadow(0 0 22px rgba(242,184,75,0.55));
+  }
+  .splash-title {
+    font-family: var(--serif);
+    font-size: 2.3rem;
+    letter-spacing: 0.14em;
+    font-weight: 800;
+    line-height: 1.08;
+    margin: 0;
+    text-shadow: 0 4px 28px rgba(240,150,40,0.4);
+  }
+  .splash-sub {
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.34em;
+    color: #d7d2c6;
+    margin-top: 10px;
+    text-transform: uppercase;
+    opacity: 0.9;
+  }
+  .splash-play-wrap {
+    width: 72%;
+    max-width: 260px;
+    position: relative;
+    z-index: 2;
+  }
+  #btn-play {
+    animation: pulseGlow 2.8s infinite;
+  }
+
+  /* SCREEN 2: SIDE TEXT MENU */
+  #screen-menu {
+    justify-content: space-between;
+    padding-left: 26px;
+    padding-right: 26px;
+    position: relative;
+    overflow: hidden;
+  }
+  .menu-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+  }
+  .menu-brand-row svg { width: 42px; height: 42px; }
+  .menu-brand-row span {
+    font-family: var(--serif);
+    font-size: 1.15rem;
+    letter-spacing: 0.16em;
+    font-weight: 700;
+  }
+  .menu-watermark {
+    position: absolute;
+    right: -115px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 310px;
+    height: 310px;
+    opacity: 0.13;
+    pointer-events: none;
+  }
+  .side-menu {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    margin: auto 0;
+    max-width: 300px;
+  }
+  .side-menu-item {
+    position: relative;
+    background: none;
+    border: none;
+    border-bottom: 1px solid;
+    border-image: linear-gradient(90deg, rgba(212,175,55,0.45), rgba(212,175,55,0.03)) 1;
+    color: #efeae0;
+    font-family: var(--serif);
+    font-size: 1.62rem;
+    font-weight: 600;
+    text-align: left;
+    padding: 20px 6px 18px 18px;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.18s ease;
+  }
+  .side-menu-item::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 0;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #fae29b, #d4af37);
+    box-shadow: 0 0 12px rgba(242,213,126,0.7);
+    transition: height 0.18s ease;
+  }
+  .side-menu-item.highlight {
+    color: var(--gold-bright);
+    text-shadow: 0 0 20px rgba(212,175,55,0.42);
+  }
+  .side-menu-item.highlight::before,
+  .side-menu-item:active::before { height: 52%; }
+  .side-menu-item.disabled {
+    opacity: 0.34;
+    cursor: default;
+  }
+  .side-menu-item small {
+    display: block;
+    font-family: var(--sans);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    margin-top: 4px;
+    text-shadow: none;
+  }
+  .menu-footer-note {
+    font-size: 0.7rem;
+    color: rgba(180,180,190,0.45);
+    letter-spacing: 0.06em;
+  }
+
+  /* FORM FIELDS */
+  label.field-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #c8b88a;
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="search"], select {
+    width: 100%;
+    background: #0d1016;
+    color: var(--text);
+    border: 1px solid rgba(212,175,55,0.28);
+    border-radius: 10px;
+    padding: 12px 12px;
+    font-size: 0.94rem;
+    font-family: var(--sans);
+    outline: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+  select {
+    background-image: linear-gradient(45deg, transparent 50%, #d4af37 50%), linear-gradient(135deg, #d4af37 50%, transparent 50%);
+    background-position: calc(100% - 17px) center, calc(100% - 12px) center;
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 32px;
+  }
+  input:focus, select:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(212,175,55,0.18);
+  }
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  /* Toggle Switch */
+  .option-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .option-row:last-child { border-bottom: none; padding-bottom: 2px; }
+  .option-info strong { display: block; font-size: 0.95rem; font-weight: 600; }
+  .option-info span { display: block; font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+  .switch {
+    position: relative;
+    width: 50px;
+    height: 28px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: #232734;
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: 0.2s;
+    cursor: pointer;
+  }
+  .slider::before {
+    content: "";
+    position: absolute;
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    top: 3px;
+    border-radius: 50%;
+    background: #a6aab8;
+    transition: 0.2s;
+  }
+  .switch input:checked + .slider {
+    background: linear-gradient(90deg, #b08a1d, #ebd07f);
+    border-color: #f6e1a2;
+  }
+  .switch input:checked + .slider::before {
+    transform: translateX(22px);
+    background: #17140b;
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    border: 1px solid rgba(212,175,55,0.38);
+    background: rgba(212,175,55,0.13);
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .badge.slate {
+    border-color: rgba(160,170,190,0.3);
+    background: rgba(140,150,170,0.12);
+    color: #c5cad6;
+  }
+  .badge.crimson {
+    border-color: rgba(255,80,90,0.5);
+    background: rgba(190,30,45,0.25);
+    color: #ff9ba1;
+  }
+  .badge.emerald {
+    border-color: rgba(70,200,145,0.45);
+    background: rgba(30,130,90,0.22);
+    color: #8cebc4;
+  }
+  .badge.pink {
+    border-color: rgba(240,120,175,0.48);
+    background: rgba(190,50,120,0.24);
+    color: #ffa8d0;
+  }
+  .badge.amber {
+    border-color: rgba(245,165,65,0.48);
+    background: rgba(180,100,20,0.24);
+    color: #ffd194;
+  }
+
+  /* Tribute Library Cards */
+  .tribute-card {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px;
+  }
+  .tribute-meta {
+    flex: 1;
+    min-width: 0;
+  }
+  .tribute-name {
+    font-family: var(--serif);
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #f8f5ec;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tribute-sub {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin: 5px 0 9px;
+  }
+  .tribute-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .tribute-actions .mini-btn {
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: #10131a;
+    color: #e4e2dc;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tribute-actions select.mini-select {
+    width: auto;
+    min-width: 112px;
+    padding: 5px 26px 5px 8px;
+    font-size: 0.72rem;
+    border-radius: 8px;
+    background-position: calc(100% - 12px) center, calc(100% - 7px) center;
+  }
+
+  /* Photo Upload */
+  .photo-upload {
+    width: 112px;
+    height: 112px;
+    margin: 4px auto 16px;
+    border-radius: 18px;
+    border: 2px dashed rgba(212,175,55,0.55);
+    background: rgba(19, 22, 30, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: var(--gold-bright);
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+  }
+  .photo-upload img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .photo-upload span { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; }
+
+  /* Filter strip */
+  .chip-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+  }
+  .chip-strip::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(18,21,28,0.8);
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip.active {
+    border-color: var(--gold);
+    background: rgba(212,175,55,0.18);
+    color: var(--gold-bright);
+  }
+
+  /* Reaping Cards */
+  .district-card {
+    padding: 13px;
+    margin-bottom: 11px;
+  }
+  .district-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .district-title {
+    font-family: var(--serif);
+    font-size: 0.94rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--gold-bright);
+  }
+  .slot-box {
+    margin-bottom: 8px;
+  }
+  .slot-box:last-child { margin-bottom: 0; }
+  .slot-picker-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 11px;
+    background: #0d1016;
+    border: 1px solid rgba(212,175,55,0.28);
+    border-radius: 11px;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    min-height: 50px;
+  }
+  .slot-picker-btn.vol {
+    border-color: var(--gold);
+    background: rgba(212,175,55,0.09);
+  }
+  .slot-picker-info { flex: 1; min-width: 0; }
+  .slot-picker-name { font-size: 0.94rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-picker-muted { font-size: 0.72rem; color: var(--muted); }
+  .vol-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    gap: 8px;
+  }
+  .vol-strike {
+    font-size: 0.78rem;
+    color: #8c909c;
+    text-decoration: line-through;
+  }
+  .vol-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+    margin-top: 7px;
+  }
+  .vol-controls button {
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--gold-line);
+    background: #141822;
+    color: #edeae2;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .vol-controls button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* Phase Progress Strip */
+  .phase-strip {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+  .phase-dot {
+    height: 4px;
+    flex: 1;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+  }
+  .phase-dot.done { background: var(--gold-dim); }
+  .phase-dot.active { background: var(--gold-bright); box-shadow: 0 0 8px rgba(242,213,126,0.7); }
+
+  /* Event Cards */
+  .event-card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-left: 3px solid var(--gold);
+    border-radius: 13px;
+    padding: 12px 13px;
+    margin-bottom: 10px;
+    animation: fadeIn 0.25s ease;
+  }
+  .event-card.kill {
+    background: linear-gradient(135deg, rgba(64,10,16,0.92), rgba(22,12,16,0.94));
+    border-color: rgba(225,55,68,0.45);
+    border-left: 4px solid #ff3e4d;
+    box-shadow: 0 4px 18px rgba(150,15,28,0.28);
+  }
+  .event-card.hazard {
+    background: linear-gradient(135deg, rgba(46,24,10,0.88), rgba(20,17,18,0.92));
+    border-color: rgba(235,140,45,0.45);
+    border-left: 4px solid #f0922f;
+  }
+  .event-card.sponsor {
+    background: linear-gradient(135deg, rgba(22,36,52,0.9), rgba(16,21,29,0.92));
+    border-color: rgba(125,180,240,0.48);
+    border-left: 4px solid #80bfff;
+  }
+  .event-card.bond {
+    border-left-color: #79d9a8;
+  }
+  .event-card.romance {
+    border-left-color: #f487b6;
+  }
+  .event-card.rival {
+    border-left-color: #e67e22;
+  }
+  .event-card.flee {
+    border-left-color: #6b768c;
+  }
+  .event-card.loot {
+    border-left-color: #f0cf6e;
+  }
+  .event-card.feast {
+    background: linear-gradient(135deg, rgba(54,38,10,0.92), rgba(22,16,12,0.94));
+    border-color: rgba(242,213,126,0.52);
+    border-left: 4px solid #f2d57e;
+  }
+  .event-avatars {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .vs-slash {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--crimson-bright);
+    letter-spacing: 0.08em;
+    padding: 0 2px;
+  }
+  .event-tag {
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .event-card.kill .event-tag { color: #ff7e87; }
+  .event-card.hazard .event-tag { color: #ffbe75; }
+  .event-card.sponsor .event-tag { color: #9ed0ff; }
+  .event-card.romance .event-tag { color: #ffa6cf; }
+  .event-card.bond .event-tag { color: #90e8bb; }
+  .event-text {
+    font-size: 0.9rem;
+    line-height: 1.44;
+    color: #efece4;
+  }
+
+  /* ======== EXTRA STYLIZED: CORNUCOPIA BLOODBATH ======== */
+  #screen-play.theme-bloodbath {
+    background:
+      radial-gradient(circle at 50% 0%, rgba(160, 20, 32, 0.58) 0%, rgba(35, 8, 12, 0.92) 38%, #070507 100%);
+  }
+  .bloodbath-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 76, 88, 0.55);
+    background:
+      radial-gradient(circle at 50% 25%, rgba(210, 30, 42, 0.36) 0%, rgba(26, 6, 9, 0.95) 75%);
+    padding: 18px 14px 16px;
+    text-align: center;
+    margin-bottom: 14px;
+    animation: crimsonPulse 3s infinite;
+  }
+  .bloodbath-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -35deg,
+      rgba(255,60,72,0.06) 0px,
+      rgba(255,60,72,0.06) 2px,
+      transparent 2px,
+      transparent 16px
+    );
+    pointer-events: none;
+  }
+  .bb-ribbon {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: #ff9ba2;
+    border: 1px solid rgba(255,95,105,0.5);
+    background: rgba(120,14,24,0.65);
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .bb-title {
+    font-family: var(--serif);
+    font-size: 1.55rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    margin: 2px 0;
+    background: linear-gradient(180deg, #ffe2e4 0%, #ff6b74 52%, #a81520 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .bb-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .bb-stat-box {
+    background: rgba(10,5,7,0.7);
+    border: 1px solid rgba(255,85,95,0.32);
+    border-radius: 10px;
+    padding: 8px 4px;
+  }
+  .bb-stat-box strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    color: #fff;
+  }
+  .bb-stat-box.dead-count strong { color: #ff6e78; }
+  .bb-stat-box span {
+    font-size: 0.63rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #c8a2a6;
+  }
+
+  /* ======== EXTRA STYLIZED: FALLEN TRIBUTES NIGHT SKY ======== */
+  #screen-play.theme-fallen {
+    background:
+      radial-gradient(ellipse at 50% 0%, #19264a 0%, #0a1020 42%, #030408 100%);
+  }
+  .sky-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid rgba(190, 210, 240, 0.35);
+    background:
+      radial-gradient(circle at 50% 10%, rgba(120, 155, 220, 0.25) 0%, rgba(8, 12, 24, 0.96) 65%);
+    padding: 20px 14px 18px;
+    margin-bottom: 14px;
+    text-align: center;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.75), inset 0 0 40px rgba(130,170,235,0.14);
+  }
+  .sky-stars {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle 3.2s infinite ease-in-out;
+  }
+  .sky-seal {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 6px;
+    opacity: 0.85;
+    filter: drop-shadow(0 0 12px rgba(200,220,255,0.45));
+  }
+  .sky-kicker {
+    font-size: 0.65rem;
+    letter-spacing: 0.28em;
+    color: #9cb6df;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .sky-title {
+    font-family: var(--serif);
+    font-size: 1.48rem;
+    letter-spacing: 0.16em;
+    margin: 4px 0 6px;
+    color: #eef3fc;
+    text-shadow: 0 0 22px rgba(165,195,255,0.45);
+  }
+  .sky-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 2;
+  }
+  .sky-tribute {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 13px;
+    border-radius: 15px;
+    border: 1px solid rgba(205, 220, 250, 0.32);
+    background:
+      linear-gradient(135deg, rgba(22,30,52,0.84) 0%, rgba(7,10,18,0.92) 100%);
+    text-align: left;
+  }
+  .sky-tribute::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(220,235,255,0.03) 0px,
+      rgba(220,235,255,0.03) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+    background-size: 100% 24px;
+    animation: scanDrift 6s linear infinite;
+    pointer-events: none;
+  }
+  .sky-portrait-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+  .sky-portrait-wrap::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 15px;
+    border: 1px solid rgba(212,175,55,0.5);
+    box-shadow: 0 0 18px rgba(190,215,255,0.3);
+  }
+  .sky-info { flex: 1; min-width: 0; z-index: 1; }
+  .sky-district {
+    font-size: 0.68rem;
+    letter-spacing: 0.16em;
+    color: var(--gold-bright);
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .sky-name {
+    font-family: var(--serif);
+    font-size: 1.24rem;
+    font-weight: 700;
+    color: #f4f7ff;
+    margin: 2px 0;
+    text-shadow: 0 0 14px rgba(180,210,255,0.35);
+  }
+  .sky-cause {
+    font-size: 0.78rem;
+    color: #aab7cc;
+    line-height: 1.35;
+  }
+  .sky-place {
+    font-family: var(--serif);
+    font-size: 0.78rem;
+    color: #cfd8ea;
+    border: 1px solid rgba(200,215,245,0.32);
+    padding: 3px 8px;
+    border-radius: 8px;
+    background: rgba(15,22,40,0.75);
+    z-index: 1;
+  }
+
+  /* Arena Reveal Card */
+  .arena-banner {
+    border-radius: 18px;
+    padding: 18px 15px;
+    margin-bottom: 12px;
+    border: 1px solid var(--arena-accent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--arena-accent) 22%, #0d1016), #090b10 85%);
+    text-align: center;
+  }
+  .arena-banner h2 {
+    font-family: var(--serif);
+    font-size: 1.4rem;
+    letter-spacing: 0.08em;
+    margin: 6px 0;
+    color: #fff;
+  }
+  .arena-banner p {
+    font-size: 0.86rem;
+    line-height: 1.45;
+    color: #d7d8e0;
+    margin: 0;
+  }
+
+  /* Score Board */
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(15,18,26,0.9);
+    border: 1px solid rgba(255,255,255,0.08);
+    margin-bottom: 7px;
+  }
+  .score-row.elite {
+    border-color: rgba(242,213,126,0.65);
+    background: linear-gradient(90deg, rgba(72,56,14,0.45), rgba(15,18,26,0.92));
+  }
+  .score-row.low {
+    border-color: rgba(215,65,75,0.45);
+    background: linear-gradient(90deg, rgba(60,14,18,0.42), rgba(15,18,26,0.92));
+  }
+  .score-num {
+    font-family: var(--serif);
+    font-size: 1.38rem;
+    font-weight: 800;
+    min-width: 34px;
+    text-align: right;
+    color: var(--gold-bright);
+  }
+  .score-row.low .score-num { color: #ff8e96; }
+
+  /* Placement Table */
+  .place-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 11px;
+    background: rgba(16,19,26,0.86);
+    border: 1px solid rgba(255,255,255,0.07);
+    margin-bottom: 6px;
+  }
+  .place-row.victor {
+    border-color: var(--gold);
+    background: linear-gradient(90deg, rgba(95,72,14,0.45), rgba(20,22,28,0.95));
+  }
+  .place-rank {
+    font-family: var(--serif);
+    font-weight: 800;
+    font-size: 0.9rem;
+    min-width: 30px;
+    color: var(--gold-bright);
+  }
+  .place-meta { flex: 1; min-width: 0; }
+  .place-meta strong { display: block; font-size: 0.9rem; }
+  .place-meta span { display: block; font-size: 0.72rem; color: var(--muted); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0,0,0,0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-sheet {
+    width: 100%;
+    max-width: 480px;
+    max-height: 84dvh;
+    background: #10131a;
+    border: 1px solid var(--gold-line);
+    border-bottom: none;
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: var(--safe-bot);
+    animation: slideUp 0.22s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(36px); opacity: 0.5; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 16px 12px;
+    border-bottom: 1px solid rgba(212,175,55,0.2);
+  }
+  .modal-head h3 {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+    color: var(--gold-bright);
+  }
+  .modal-body {
+    padding: 12px 16px 18px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .picker-section-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin: 12px 0 6px;
+  }
+  .picker-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    margin-bottom: 6px;
+    border-radius: 11px;
+    border: 1px solid rgba(255,255,255,0.09);
+    background: #151923;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .picker-row:active { border-color: var(--gold); }
+
+  /* Toast */
+  #toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(92px + var(--safe-bot));
+    transform: translateX(-50%) translateY(18px);
+    background: #1d212d;
+    border: 1px solid var(--gold);
+    color: var(--gold-bright);
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.22s ease;
+    z-index: 80;
+    white-space: nowrap;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Reveal Controls */
+  .reveal-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .reveal-bar button { flex: 1; }
+
+  .victor-hero {
+    text-align: center;
+    padding: 22px 16px;
+    border-radius: 20px;
+    border: 1.5px solid var(--gold);
+    background: radial-gradient(circle at 50% 20%, rgba(212,175,55,0.28) 0%, rgba(16,18,24,0.96) 72%);
+    box-shadow: 0 0 38px rgba(212,175,55,0.24);
+    margin-bottom: 14px;
+  }
+  .victor-avatars {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin: 12px 0;
+  }
+  .empty-state {
+    text-align: center;
+    padding: 36px 20px;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  .helper-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .helper-row > * { flex: 1; min-width: 90px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="fx-canvas" class="fx-canvas"></canvas>
+
+  <!-- SCREEN 1: FIERY OPENING SPLASH -->
+  <section id="screen-splash" class="screen active">
+    <div class="splash-brand">
+      <svg class="splash-crest" viewBox="0 0 120 120" fill="none">
+        <defs>
+          <linearGradient id="gGold" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#fae29b"/>
+            <stop offset="55%" stop-color="#d4af37"/>
+            <stop offset="100%" stop-color="#9b7a1c"/>
+          </linearGradient>
+        </defs>
+        <!-- Laurel ring -->
+        <path d="M60 100 C32 94, 18 70, 26 42 C30 28, 38 19, 44 16" stroke="url(#gGold)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <path d="M60 100 C88 94, 102 70, 94 42 C90 28, 82 19, 76 16" stroke="url(#gGold)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+        <!-- Leaves left -->
+        <path d="M27 56 C18 52, 16 44, 24 41 C28 45, 29 51, 27 56Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M28 70 C19 69, 17 61, 25 57 C29 61, 30 66, 28 70Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M35 83 C26 84, 23 76, 30 72 C34 75, 36 79, 35 83Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M31 42 C24 36, 25 28, 33 27 C36 31, 35 37, 31 42Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M40 29 C35 22, 39 15, 46 16 C47 21, 44 26, 40 29Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <!-- Leaves right -->
+        <path d="M93 56 C102 52, 104 44, 96 41 C92 45, 91 51, 93 56Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M92 70 C101 69, 103 61, 95 57 C91 61, 90 66, 92 70Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M85 83 C94 84, 97 76, 90 72 C86 75, 84 79, 85 83Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M89 42 C96 36, 95 28, 87 27 C84 31, 85 37, 89 42Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <path d="M80 29 C85 22, 81 15, 74 16 C73 21, 76 26, 80 29Z" stroke="url(#gGold)" stroke-width="1.8" fill="none"/>
+        <!-- Center flame -->
+        <path d="M60 28 C66 42, 77 48, 75 66 C74 79, 68 86, 60 88 C52 86, 46 79, 45 66 C44 55, 51 48, 53 43 C54 48, 57 50, 58 50 C56 41, 58 34, 60 28Z" stroke="url(#gGold)" stroke-width="2.5" stroke-linejoin="round" fill="rgba(242,190,85,0.14)"/>
+        <path d="M60 54 C64 61, 67 66, 65 73 C64 78, 62 80, 60 81 C58 80, 56 78, 55 73 C54 67, 57 62, 60 54Z" stroke="url(#gGold)" stroke-width="2" fill="rgba(250,210,115,0.22)"/>
+      </svg>
+      <h1 class="splash-title gold-text">HUNGER GAMES</h1>
+      <div class="splash-sub">Multiverse Simulator</div>
+    </div>
+
+    <div class="splash-play-wrap">
+      <button id="btn-play" class="btn-gold">Play</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: CAPITOL SIDE TEXT MENU -->
+  <section id="screen-menu" class="screen">
+    <div class="menu-brand-row">
+      <svg viewBox="0 0 120 120" fill="none">
+        <path d="M60 100 C32 94, 18 70, 26 42 C30 28, 38 19, 44 16" stroke="#d4af37" stroke-width="3" fill="none"/>
+        <path d="M60 100 C88 94, 102 70, 94 42 C90 28, 82 19, 76 16" stroke="#d4af37" stroke-width="3" fill="none"/>
+        <path d="M60 28 C66 42, 77 48, 75 66 C74 79, 68 86, 60 88 C52 86, 46 79, 45 66 C44 55, 51 48, 53 43 C54 48, 57 50, 58 50 C56 41, 58 34, 60 28Z" stroke="#f2d57e" stroke-width="3" fill="rgba(212,175,55,0.16)"/>
+      </svg>
+      <span class="gold-text">HUNGER GAMES</span>
+    </div>
+
+    <svg class="menu-watermark" viewBox="0 0 120 120" fill="none">
+      <path d="M60 100 C32 94, 18 70, 26 42 C30 28, 38 19, 44 16" stroke="#d4af37" stroke-width="2" fill="none"/>
+      <path d="M60 100 C88 94, 102 70, 94 42 C90 28, 82 19, 76 16" stroke="#d4af37" stroke-width="2" fill="none"/>
+      <path d="M27 56 C18 52, 16 44, 24 41 C28 45, 29 51, 27 56Z" stroke="#d4af37" stroke-width="1.5" fill="none"/>
+      <path d="M28 70 C19 69, 17 61, 25 57 C29 61, 30 66, 28 70Z" stroke="#d4af37" stroke-width="1.5" fill="none"/>
+      <path d="M35 83 C26 84, 23 76, 30 72 C34 75, 36 79, 35 83Z" stroke="#d4af37" stroke-width="1.5" fill="none"/>
+      <path d="M60 28 C66 42, 77 48, 75 66 C74 79, 68 86, 60 88 C52 86, 46 79, 45 66 C44 55, 51 48, 53 43 C54 48, 57 50, 58 50 C56 41, 58 34, 60 28Z" stroke="#d4af37" stroke-width="2" fill="none"/>
+    </svg>
+
+    <nav class="side-menu">
+      <button id="menu-resume" class="side-menu-item">Resume<small id="resume-sub">No active Games in progress</small></button>
+      <button id="menu-new" class="side-menu-item">Create New Games</button>
+      <button id="menu-tributes" class="side-menu-item">My Tributes</button>
+      <button id="menu-history" class="side-menu-item">Past Games</button>
+    </nav>
+
+    <div class="menu-footer-note">Saved locally on device • Fan-made multiverse simulator</div>
+  </section>
+
+  <!-- SCREEN 3: MY TRIBUTES LIBRARY -->
+  <section id="screen-tributes" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" data-nav="menu" aria-label="Back">←</button>
+      <div class="top-bar-title">My Tributes<small id="tributes-count">0 tributes</small></div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <button id="btn-add-tribute" class="btn-gold" style="margin-bottom:12px;">+ Create New Tribute</button>
+
+    <div style="margin-bottom:8px;">
+      <input type="search" id="tribute-search" placeholder="Search tributes by name..." />
+    </div>
+    <div class="chip-strip" id="tribute-filter-chips"></div>
+
+    <div id="tributes-list"></div>
+  </section>
+
+  <!-- SCREEN 4: CREATE / EDIT TRIBUTE -->
+  <section id="screen-tribute-form" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" id="btn-form-back" aria-label="Back">←</button>
+      <div class="top-bar-title" id="tribute-form-title">Create Tribute</div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <input type="file" id="tribute-photo-input" accept="image/*" style="display:none;" />
+    <div class="photo-upload" id="tribute-photo-box">
+      <span id="photo-placeholder" style="text-align:center;">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:block;margin:0 auto 4px;">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+          <circle cx="12" cy="13" r="4"/>
+        </svg>
+        Upload Photo
+      </span>
+      <img id="photo-preview" style="display:none;" alt="Preview" />
+    </div>
+    <div style="text-align:center;margin-top:-8px;margin-bottom:14px;">
+      <button id="btn-clear-photo" class="pill-btn" style="display:none;font-size:0.7rem;">Remove Photo</button>
+    </div>
+
+    <div class="card">
+      <label class="field-label" for="tribute-name-input">Name</label>
+      <input type="text" id="tribute-name-input" placeholder="Enter name..." maxlength="40" />
+
+      <div class="field-row">
+        <div>
+          <label class="field-label" for="tribute-district-input">Home District</label>
+          <select id="tribute-district-input"></select>
+        </div>
+        <div>
+          <label class="field-label" for="tribute-pronoun-input">Pronouns</label>
+          <select id="tribute-pronoun-input">
+            <option value="they">They / Them</option>
+            <option value="she">She / Her</option>
+            <option value="he">He / Him</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label class="field-label" for="tribute-style-input">Playstyle Tag (Narrative Only)</label>
+        <select id="tribute-style-input">
+          <option value="None">None / Random</option>
+          <option value="Career">Career</option>
+          <option value="Clever">Clever</option>
+          <option value="Stealthy">Stealthy</option>
+          <option value="Underdog">Underdog</option>
+          <option value="Aggressive">Aggressive</option>
+          <option value="Loyal">Loyal</option>
+          <option value="Wildcard">Wildcard</option>
+        </select>
+      </div>
+
+      <p style="font-size:0.75rem;color:var(--muted);text-align:center;font-style:italic;margin:14px 0 2px;">
+        All survival odds, alliances, and event chances are rolled dynamically behind the scenes each Games.
+      </p>
+    </div>
+
+    <div class="sticky-footer">
+      <button id="btn-save-tribute" class="btn-gold">Save Tribute</button>
+      <button id="btn-save-another" class="btn-outline">Save &amp; Add Another</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 5: CREATE NEW GAMES -->
+  <section id="screen-new-games" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" data-nav="menu" aria-label="Back">←</button>
+      <div class="top-bar-title">Create New Games</div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <div class="card">
+      <label class="field-label" for="games-title-input">Games Title</label>
+      <input type="text" id="games-title-input" maxlength="50" placeholder="74th Hunger Games" />
+    </div>
+
+    <div class="card">
+      <div class="serif gold-text" style="font-size:0.86rem;letter-spacing:0.12em;font-weight:700;">GAME OPTIONS</div>
+      <hr class="gold-line" />
+
+      <div class="option-row">
+        <div class="option-info">
+          <strong>Volunteers</strong>
+          <span>District-based odds rolled per slot (avg. ~4 per Games)</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="opt-volunteers" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="option-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div class="option-info">
+            <strong>Quarter Quell</strong>
+            <span>Enable a game-changing twist</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-quell" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <select id="opt-quell-select" style="display:none;">
+          <option value="all_victors">All-Victors Quell — higher lethality &amp; fierce rivals</option>
+          <option value="double_trouble">Double Trouble — 2× arena hazards &amp; danger</option>
+          <option value="bloodbath_start">Bloodbath Start — deadlier Cornucopia rush</option>
+          <option value="no_alliances">No Alliances — every tribute fights alone</option>
+          <option value="no_sponsors">No Sponsors — zero Capitol parachutes</option>
+          <option value="district_duos">District Duos — surviving partners share victory</option>
+          <option value="mutant_swarm">Mutant Swarm — mutt packs strike regularly</option>
+          <option value="blind_scores">Blind Scores — Gamemaker scores stay hidden</option>
+        </select>
+      </div>
+
+      <div class="option-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <div class="option-info">
+            <strong>Pick Arena</strong>
+            <span>OFF keeps it random &amp; secret until Day 1</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="opt-pick-arena" />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <select id="opt-arena-select" style="display:none;"></select>
+      </div>
+    </div>
+
+    <div class="sticky-footer">
+      <button id="btn-to-reaping" class="btn-gold">Continue to Reaping</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 6: REAPING CEREMONY -->
+  <section id="screen-reaping" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" data-nav="new-games" aria-label="Back">←</button>
+      <div class="top-bar-title">Reaping Ceremony<small id="reaping-sub">Districts 1–12 • 0 / 24 filled</small></div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <div class="helper-row">
+      <button id="btn-reap-fill" class="pill-btn gold" style="justify-content:center;">Fill Empty</button>
+      <button id="btn-reap-random" class="pill-btn" style="justify-content:center;">Randomize All</button>
+      <button id="btn-reap-clear" class="pill-btn" style="justify-content:center;">Clear</button>
+    </div>
+
+    <div id="reaping-vol-banner" class="card" style="display:none;border-color:var(--gold);background:rgba(212,175,55,0.1);text-align:center;padding:11px;">
+      <strong class="serif gold-text" style="letter-spacing:0.1em;font-size:0.86rem;">VOLUNTEER CHECK COMPLETE</strong>
+      <div id="reaping-vol-summary" style="font-size:0.78rem;color:#e5dfd0;margin-top:3px;"></div>
+    </div>
+
+    <div id="reaping-districts"></div>
+
+    <div class="sticky-footer">
+      <button id="btn-reaping-next" class="btn-gold">Next</button>
+    </div>
+  </section>
+
+  <!-- SCREEN 7: PLAY / PRE-GAMES / BLOODBATH / ARENA / FALLEN / VICTOR -->
+  <section id="screen-play" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" id="btn-play-menu" title="Save & Menu">☰</button>
+      <div class="top-bar-title" id="play-header-title">Opening Ceremony<small id="play-header-sub">74th Hunger Games</small></div>
+      <button class="pill-btn gold" id="btn-open-bonds">Bonds</button>
+    </div>
+
+    <div class="phase-strip" id="phase-strip"></div>
+    <div id="play-content"></div>
+
+    <div class="sticky-footer" id="play-footer"></div>
+  </section>
+
+  <!-- SCREEN 8: PAST GAMES ARCHIVE -->
+  <section id="screen-history" class="screen">
+    <div class="top-bar">
+      <button class="icon-btn" data-nav="menu" aria-label="Back">←</button>
+      <div class="top-bar-title">Past Games<small id="history-count">0 archived</small></div>
+      <div style="width:38px;"></div>
+    </div>
+    <div id="history-list"></div>
+  </section>
+</div>
+
+<!-- MODAL: SEARCHABLE REAPING PICKER -->
+<div class="modal-backdrop" id="modal-picker">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="picker-title">Select Tribute</h3>
+      <button class="icon-btn" id="picker-close" style="width:32px;height:32px;">✕</button>
+    </div>
+    <div style="padding:10px 16px 6px;">
+      <input type="search" id="picker-search" placeholder="Search name or district..." />
+    </div>
+    <div class="modal-body" id="picker-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: BONDS / ROSTER DRAWER -->
+<div class="modal-backdrop" id="modal-bonds">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3>Tributes &amp; Bonds</h3>
+      <button class="icon-btn" id="bonds-close" style="width:32px;height:32px;">✕</button>
+    </div>
+    <div style="padding:10px 16px 4px;display:flex;gap:6px;">
+      <button class="chip active" id="tab-bonds-alive">Alive</button>
+      <button class="chip" id="tab-bonds-rels">Alliances &amp; Bonds</button>
+      <button class="chip" id="tab-bonds-fallen">Fallen</button>
+    </div>
+    <div class="modal-body" id="bonds-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: PAST GAME DETAIL -->
+<div class="modal-backdrop" id="modal-past">
+  <div class="modal-sheet">
+    <div class="modal-head">
+      <h3 id="past-modal-title">Games Archive</h3>
+      <button class="icon-btn" id="past-close" style="width:32px;height:32px;">✕</button>
+    </div>
+    <div class="modal-body" id="past-modal-body"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== CONSTANTS & STORAGE KEYS ==================== */
+  const KEYS = {
+    tributes: 'hg_mv_tributes_v2',
+    active: 'hg_mv_active_v2',
+    history: 'hg_mv_history_v2'
+  };
+
+  const VOL_ODDS = {
+    1: 0.40, 2: 0.40, 3: 0.10, 4: 0.25,
+    5: 0.10, 6: 0.10, 7: 0.15, 8: 0.10,
+    9: 0.10, 10: 0.15, 11: 0.15, 12: 0.05
+  };
+
+  const DISTRICT_THEMES = {
+    1: { industry: 'Luxury', outfit: 'liquid gold silk and crystal-dusted capes' },
+    2: { industry: 'Masonry', outfit: 'burnished stone armor laced with crimson velvet' },
+    3: { industry: 'Technology', outfit: 'glowing circuit-line black chrome suits' },
+    4: { industry: 'Fishing', outfit: 'iridescent sea-glass scales and pearl harnesses' },
+    5: { industry: 'Power', outfit: 'spark-lit obsidian coats crackling with amber arcs' },
+    6: { industry: 'Transportation', outfit: 'sleek silver turbine jackets with wind-swept trails' },
+    7: { industry: 'Lumber', outfit: 'carved dark cedar pauldrons dusted in green embers' },
+    8: { industry: 'Textiles', outfit: 'layered woven banners shifting like living flames' },
+    9: { industry: 'Grain', outfit: 'sculpted sunlit wheat crowns and burnished bronze' },
+    10: { industry: 'Livestock', outfit: 'charred leather harnesses crowned in glowing brass horns' },
+    11: { industry: 'Agriculture', outfit: 'emerald vine coats lit with golden blossom dust' },
+    12: { industry: 'Coal', outfit: 'soot-black mining gear blazing with living embers' }
+  };
+
+  const QUELL_LABELS = {
+    all_victors: 'All-Victors Quell',
+    double_trouble: 'Double Trouble',
+    bloodbath_start: 'Bloodbath Start',
+    no_alliances: 'No Alliances',
+    no_sponsors: 'No Sponsors',
+    district_duos: 'District Duos',
+    mutant_swarm: 'Mutant Swarm',
+    blind_scores: 'Blind Scores'
+  };
+
+  const PRE_SEEDED = [
+    // District 1
+    { name: 'Alison', homeDistrict: 1, pronouns: 'she', playstyle: 'Career' },
+    { name: 'Maddy', homeDistrict: 1, pronouns: 'she', playstyle: 'Wildcard' },
+    { name: 'Harry Styles', homeDistrict: 1, pronouns: 'he', playstyle: 'Wildcard' },
+    // District 2
+    { name: 'Santana', homeDistrict: 2, pronouns: 'she', playstyle: 'Aggressive' },
+    { name: 'Homelander', homeDistrict: 2, pronouns: 'he', playstyle: 'Career' },
+    { name: 'Scott McCall', homeDistrict: 2, pronouns: 'he', playstyle: 'Loyal' },
+    // District 3
+    { name: 'Stiles', homeDistrict: 3, pronouns: 'he', playstyle: 'Clever' },
+    { name: 'Peter Parker', homeDistrict: 3, pronouns: 'he', playstyle: 'Clever' },
+    { name: 'Hermione', homeDistrict: 3, pronouns: 'she', playstyle: 'Clever' },
+    // District 4
+    { name: 'Starlight', homeDistrict: 4, pronouns: 'she', playstyle: 'Loyal' },
+    { name: 'Mark Grayson', homeDistrict: 4, pronouns: 'he', playstyle: 'Loyal' },
+    { name: 'Austin Moon', homeDistrict: 4, pronouns: 'he', playstyle: 'Underdog' },
+    // District 5
+    { name: 'Rue', homeDistrict: 5, pronouns: 'she', playstyle: 'Stealthy' },
+    { name: 'Billy Butcher', homeDistrict: 5, pronouns: 'he', playstyle: 'Aggressive' },
+    { name: 'Drake Parker', homeDistrict: 5, pronouns: 'he', playstyle: 'Wildcard' },
+    // District 6
+    { name: 'Hanna', homeDistrict: 6, pronouns: 'she', playstyle: 'Underdog' },
+    { name: 'Josh Nichols', homeDistrict: 6, pronouns: 'he', playstyle: 'Clever' },
+    { name: 'Rachel Berry', homeDistrict: 6, pronouns: 'she', playstyle: 'Career' },
+    // District 7
+    { name: 'Shauna', homeDistrict: 7, pronouns: 'she', playstyle: 'Aggressive' },
+    { name: 'Misty', homeDistrict: 7, pronouns: 'she', playstyle: 'Stealthy' },
+    { name: 'Lydia Martin', homeDistrict: 7, pronouns: 'she', playstyle: 'Clever' },
+    // District 8
+    { name: 'Aria', homeDistrict: 8, pronouns: 'she', playstyle: 'Stealthy' },
+    { name: 'Betty Suarez', homeDistrict: 8, pronouns: 'she', playstyle: 'Underdog' },
+    { name: 'Kurt Hummel', homeDistrict: 8, pronouns: 'he', playstyle: 'Loyal' },
+    // District 9
+    { name: 'Natalie', homeDistrict: 9, pronouns: 'she', playstyle: 'Stealthy' },
+    { name: 'Harry Potter', homeDistrict: 9, pronouns: 'he', playstyle: 'Underdog' },
+    { name: 'Spencer', homeDistrict: 9, pronouns: 'she', playstyle: 'Clever' },
+    // District 10
+    { name: 'Sidney Prescott', homeDistrict: 10, pronouns: 'she', playstyle: 'Stealthy' },
+    { name: 'Jackie', homeDistrict: 10, pronouns: 'she', playstyle: 'Career' },
+    { name: 'Niall Horan', homeDistrict: 10, pronouns: 'he', playstyle: 'Loyal' },
+    // District 11
+    { name: 'Taissa', homeDistrict: 11, pronouns: 'she', playstyle: 'Aggressive' },
+    { name: 'Ron Weasley', homeDistrict: 11, pronouns: 'he', playstyle: 'Loyal' },
+    { name: 'Louis Tomlinson', homeDistrict: 11, pronouns: 'he', playstyle: 'Wildcard' },
+    // District 12
+    { name: 'Hughie', homeDistrict: 12, pronouns: 'he', playstyle: 'Underdog' },
+    { name: 'MJ', homeDistrict: 12, pronouns: 'she', playstyle: 'Clever' },
+    { name: 'Zayn Malik', homeDistrict: 12, pronouns: 'he', playstyle: 'Stealthy' }
+  ];
+
+  /* ==================== 15 UNIQUE ARENAS ==================== */
+  const ARENAS = [
+    {
+      id: 'pinewood', name: 'The Flooded Pinewood', accent: '#5aa68c',
+      desc: 'Towering wet pines overhang slick black ravines and rushing creeks. Footprints disappear fast, and sudden flash floods rewrite every path.',
+      weather: ['Cold drizzle needles the canopy.', 'Mist coils between mossy boulders.', 'Heavy pine rain drumbeats across the ravine.', 'A biting dusk wind strips warm air from the creek.'],
+      hazards: [
+        { name: 'Flash Flood Surge', chance: 0.16, intro: 'A roar echoes upstream before a wall of freezing brown floodwater tears through the ravine.', survive: ['{A} scrambles up a wet cedar trunk just as the torrent rips past below.', '{A} braces behind a granite ledge and rides out the chest-deep surge.'], kill: ['The flood slams {A} into jagged river boulders, dragging {A_obj} beneath the current.', '{A} loses grip on a slick branch and is swept away down the flooded gorge.'] },
+        { name: 'Mudslide Collapse', chance: 0.12, intro: 'Rain-soaked earth shears loose down the east ridge.', survive: ['{A} rolls clear of tumbling roots and sliding shale.'], kill: ['A wall of thick mud and splintered timber buries {A} along the ridge.'] },
+        { name: 'Cold Snap Hypothermia', chance: 0.08, intro: 'Temperature plunges twenty degrees before midnight.', survive: ['{A} buries {A_refl} inside dry pine bark until dawn.'], kill: ['Shivering violently in soaked clothes, {A} collapses in the wet ferns and never wakes.'] }
+      ]
+    },
+    {
+      id: 'glass_city', name: 'The Sunken Glass City', accent: '#6ec4e8',
+      desc: 'Broken steel skyscrapers jut from dark floodwater. Shattered skylights glint like blades, and every footstep rings off echoing concrete stairwells.',
+      weather: ['Sunlight fractures off crooked curtain walls.', 'Wind whistles like sirens through hollow office floors.', 'Damp gray fog fills the flooded avenues below.'],
+      hazards: [
+        { name: 'Shattering Skybridge', chance: 0.18, intro: 'A hairline crack races across a suspended glass walkway sixty feet above the water.', survive: ['{A} dives onto a rusted I-beam seconds before the pane vanishes into the void.', '{A} tests the frame carefully and edges sideways across the steel strut.'], kill: ['The tempered glass erupts underfoot, dropping {A} sixty feet onto jagged concrete below.', 'Splintered glass slices {A} down the collapsing bridge before gravity finishes the job.'] },
+        { name: 'Glass Rain Squall', chance: 0.10, intro: 'Sudden crosswinds dislodge loose window shards high overhead.', survive: ['{A} presses flat under a concrete stairwell landing until the chiming stops.'], kill: ['A sheet of falling plate glass plunges from twelve stories up and catches {A} in the open plaza.'] },
+        { name: 'Flooded Subway Current', chance: 0.09, intro: 'Water levels surge suddenly inside the sunken lobby.', survive: ['{A} claws up a hanging elevator cable to dry footing.'], kill: ['{A} gets pulled into a submerged escalator shaft and cannot break free.'] }
+      ]
+    },
+    {
+      id: 'tide_jungle', name: 'The Tropical Tide Jungle', accent: '#36c98e',
+      desc: 'Humid bioluminescent mangroves swallow rising ocean tides. Glowing fungi light the mud while venomous canopy dwellers wait for a careless hand.',
+      weather: ['Thick heat clings to every breath.', 'Warm bioluminescent mist rolls off the lagoon.', 'Monsoon thunder shakes water from broad palm fronds.'],
+      hazards: [
+        { name: 'Venomous Viper Drop', chance: 0.15, intro: 'Neon-ringed vipers uncoil from wet overhanging branches.', survive: ['{A} freezes completely still until the snake slithers past {A_poss} collar.'], kill: ['A viper strikes {A} across the neck—fever takes {A_obj} within the hour.'] },
+        { name: 'Monsoon Tide Surge', chance: 0.14, intro: 'The jungle floor vanishes rapidly beneath churning saltwater.', survive: ['{A} lashes {A_refl} into a crooked mangrove fork above the crest.'], kill: ['Trapped in tangled roots during the surge, {A} is pulled under by the tide.'] },
+        { name: 'Spore Cloud Drift', chance: 0.07, intro: 'Glowing blue spores burst free across a damp hollow.', survive: ['{A} wraps wet cloth over {A_poss} mouth and sprints upwind.'], kill: ['Choking on stinging blue spores, {A} collapses blindly in the swamp mud.'] }
+      ]
+    },
+    {
+      id: 'salt_flats', name: 'The Scorched Salt Flats', accent: '#e8c47a',
+      desc: 'Blinding white crust stretches toward shimmering heat mirages. Shade is priceless, tracks burn deep into salt, and windstorms erase everything.',
+      weather: ['Heat mirages turn horizons into melting silver.', 'Dry wind stings chapped lips with salt dust.', 'The night desert plunges into breathless silence.'],
+      hazards: [
+        { name: 'Blinding Salt Storm', chance: 0.17, intro: 'A towering white gale rips across the basin, dropping visibility to arm’s length.', survive: ['{A} wedges flat inside a cracked drainage trough until the wind dies.'], kill: ['Disoriented in the stinging whiteout, {A} collapses from heat exhaustion and salt burns.'] },
+        { name: 'Dehydration Collapse', chance: 0.12, intro: 'Noon heat bakes the crust hot enough to blister soles.', survive: ['{A} taps a trickle of lukewarm rainwater from a buried cistern.'], kill: ['Lips cracked white, {A} drops onto the glare and fails to rise before sundown.'] },
+        { name: 'Sinking Brine Crust', chance: 0.09, intro: 'A patch of thin salt shell masks boiling black brine underneath.', survive: ['{A} throws {A_refl} backward just as the shell gives way.'], kill: ['{A} breaks straight through the salt crust into scalding toxic brine.'] }
+      ]
+    },
+    {
+      id: 'frostbite', name: 'The Frostbite Tundra', accent: '#8fc5ff',
+      desc: 'Jagged snowy peaks ring a frozen lake. Every campfire buys survival at the cost of broadcasting your exact location across miles of ice.',
+      weather: ['Breath freezes instantly on eyelashes.', 'Snow squalls hiss sideways across blue ridges.', 'A pale sun hangs low, giving light with zero warmth.'],
+      hazards: [
+        { name: 'Whiteout Blizzard', chance: 0.18, intro: 'A screaming wall of sideways snow drops temperatures past endurance.', survive: ['{A} tunnels a crude snow cave and breathes softly till morning.', '{A} steals shelter behind frozen slate with numb fingertips.'], kill: ['Caught away from cover, {A} freezes stiff against the ridge before the storm breaks.'] },
+        { name: 'Thin Lake Ice', chance: 0.13, intro: 'Deep groaning cracks spiderweb across the center basin.', survive: ['{A} belly-crawls across cracking ice back to frozen shore.'], kill: ['The ice snaps cleanly beneath {A}, swallowing {A_obj} into black glacial water.'] },
+        { name: 'Avalanche Slide', chance: 0.08, intro: 'A cannon-like crack splits the upper drift.', survive: ['{A} ducks into a granite recess while powder roars overhead.'], kill: ['Hundreds of tons of packed snow sweep {A} silently down the cliffside.'] }
+      ]
+    },
+    {
+      id: 'neon_carnival', name: 'The Neon Carnival', accent: '#e868c8',
+      desc: 'A decaying boardwalk theme park buzzing with flickering magenta bulbs. Rusting rides creak overhead while speakers loop distorted chimes.',
+      weather: ['Pink neon flickers off wet cracked asphalt.', 'Salt breeze spins empty Ferris wheel cars slowly.', 'Calliope static bleeds from a broken loudspeaker.'],
+      hazards: [
+        { name: 'Mirror Maze Panic', chance: 0.15, intro: 'Glass panels slam into shifting angles while strobe lights fire.', survive: ['{A} taps each mirror with a knuckle and slips quietly past the trap.'], kill: ['Blinded by strobe flashes, {A} sprints straight through rigged razor glass.'] },
+        { name: 'Collapsing Coaster Rig', chance: 0.11, intro: 'Rusted bolts snap beneath a rotting wooden track.', survive: ['{A} tumbles out between splintering beams with bruises only.'], kill: ['A sagging steel beam drops from the coaster frame straight onto {A}.'] },
+        { name: 'Live Arcade Voltage', chance: 0.09, intro: 'Rainwater floods a bank of sparking prize booths.', survive: ['{A} vaults onto a dry counter before the puddle arcs blue.'], kill: ['Stepping into live runoff near a buzzing booth electrocutes {A} on the spot.'] }
+      ]
+    },
+    {
+      id: 'hollow_caverns', name: 'The Hollow Caverns', accent: '#8e82e8',
+      desc: 'Miles of pitch-black tunnels connect glowing mushroom grottos. Every whisper bounces twice, and dropping one pebble wakes the dark.',
+      weather: ['Cold water drips slowly like a countdown.', 'Soft violet glow pulses from ceiling fungi.', 'Deep rumble trembles beneath bare stone.'],
+      hazards: [
+        { name: 'Stalactite Cave-In', chance: 0.16, intro: 'Dust pours from the cavern roof before massive stone spikes crack loose.', survive: ['{A} sprints into a narrow crawlspace as rubble seals the main arch.'], kill: ['Falling limestone collapses across {A}’s path, crushing {A_obj} beneath the slide.'] },
+        { name: 'Blackout Sinkhole', chance: 0.12, intro: 'The glowing moss flickers dark all at once across the grotto.', survive: ['{A} drops flat and feels forward inch by inch in total darkness.'], kill: ['Taking one blind step forward, {A} plunges silently into a bottomless chasm.'] },
+        { name: 'Cave Mutt Echo', chance: 0.09, intro: 'Chittering clicks multiply across three echoing walls.', survive: ['{A} splashes mud over {A_poss} scent and waits motionless in a fissure.'], kill: ['Pale blind cave hounds close around {A} before {A_subj} can find the exit ledge.'] }
+      ]
+    },
+    {
+      id: 'ashen_caldera', name: 'The Ashen Caldera', accent: '#f06438',
+      desc: 'Cracked black basalt rings steaming sulfur vents. Ash falls like warm gray snow, and glowing magma veins light the floor after dark.',
+      weather: ['Drifting ash coats tongue and skin alike.', 'Amber glow pulses softly inside distant rock fissures.', 'Sulfur steam hisses skyward from yellow vents.'],
+      hazards: [
+        { name: 'Sulfur Steam Eruption', chance: 0.17, intro: 'The ground shudders and blistering yellow gas blasts out of every crack.', survive: ['{A} holds breath and climbs upwind across jagged obsidian.'], kill: ['Scalding sulfur fumes overwhelm {A} mid-sprint along the caldera rim.'] },
+        { name: 'Lava Fissure Split', chance: 0.11, intro: 'Black rock separates rapidly, revealing molten red heat beneath.', survive: ['{A} vaults wide across the widening crack with singed boots.'], kill: ['A collapsing basalt shelf dumps {A} straight into a glowing magma trench.'] },
+        { name: 'Falling Ember Hail', chance: 0.09, intro: 'Burning pumice rains down out of the smoke cloud.', survive: ['{A} wedges a torn sheet of scrap under a ledge as a shield.'], kill: ['A glowing boulder strikes {A} down on the open ash flats.'] }
+      ]
+    },
+    {
+      id: 'floating_archway', name: 'The Floating Archway', accent: '#75b5d8',
+      desc: 'Ancient stone viaducts hover high above swirling cloud decks, joined only by swaying rope bridges and exposed cliffs with almost zero cover.',
+      weather: ['Crosswinds tug violently at loose fabric.', 'Cloud banks surge over the rim like silent surf.', 'Distant thunder trembles directly underfoot.'],
+      hazards: [
+        { name: 'Gale Crosswind Gust', chance: 0.16, intro: 'A sudden brutal gust whips across the open stone arches.', survive: ['{A} latches onto iron bridge cables until the wind slackens.'], kill: ['A violent sideways gust knocks {A} off balance into the endless cloud drop below.'] },
+        { name: 'Snapping Rope Bridge', chance: 0.13, intro: 'Frayed hemp fibers scream apart mid-span.', survive: ['{A} catches the splintered ladder rail and hauls {A_refl} back onto stone.'], kill: ['The far rope shears free, tipping {A} straight into open sky.'] },
+        { name: 'Lightning Strike Crest', chance: 0.08, intro: 'Static lifts everyone’s hair seconds before the arch lights white.', survive: ['{A} drops weapon metal instantly and crouches inside a damp stone drain.'], kill: ['Blue lightning detonates directly along the archway spire where {A} stands.'] }
+      ]
+    },
+    {
+      id: 'endless_orchard', name: 'The Endless Orchard', accent: '#d99a3e',
+      desc: 'Permanent twilight drapes towering corn rows, sagging barns, and creaking scarecrows. Fires race dry stalks faster than anyone expects.',
+      weather: ['Dry husks whisper endlessly in orange dusk.', 'Crows burst skyward from an empty silo.', 'Smell of woodsmoke drifts over low wooden fences.'],
+      hazards: [
+        { name: 'Rolling Stalk Wildfire', chance: 0.18, intro: 'Orange flames leap across parched corn rows, swallowing the wind.', survive: ['{A} sprints straight for a plowed mud furrow and lies flat beneath the smoke.'], kill: ['Cornered by walls of crackling cornfire, {A} succumbs to smoke before escaping.'] },
+        { name: 'Collapsing Barn Loft', chance: 0.09, intro: 'Dry rot gives way across the rafters of the old barn.', survive: ['{A} grabs a hanging pulley rope and drops safely to hay below.'], kill: ['Heavy timber beams and rusted plow blades crash onto {A} inside the barn.'] },
+        { name: 'Tracker Hornet Swarm', chance: 0.10, intro: 'Rotting orchard hives rupture in a furious black hum.', survive: ['{A} dives straight into the horse trough and stays submerged.'], kill: ['Stung relentlessly in the tall stalks, {A} collapses in delirium.'] }
+      ]
+    },
+    {
+      id: 'marble_sanctuary', name: 'The Marble Sanctuary', accent: '#b7c4d8',
+      desc: 'Flooded ivory courtyards echo beneath cracked domes and towering marble statues. Shallow pools mask sudden drop-offs and stalking water mutts.',
+      weather: ['Ripples distort giant stone faces in the pool.', 'A lone bell tolls flatly across wet marble.', 'Moonlight polishes every slippery stairwell white.'],
+      hazards: [
+        { name: 'Water Mutt Ambush', chance: 0.15, intro: 'Dark silhouettes glide silently through waist-deep courtyard pools.', survive: ['{A} scales a cracked marble statue just as jaws snap beneath {A_poss} heels.'], kill: ['Pale water mutts erupt silently from the pool and drag {A} beneath the surface.'] },
+        { name: 'Toppling Statue Column', chance: 0.10, intro: 'Waterlogged foundations crack beneath a twenty-foot pillar.', survive: ['{A} rolls off the wet dais moments before stone explodes across the floor.'], kill: ['A collapsing marble column pins and crushes {A} beneath wet debris.'] },
+        { name: 'Algae Slip Ravine', chance: 0.08, intro: 'Sleek green moss turns the bell-tower stairs treacherous.', survive: ['{A} digs bare nails into mortar seams to halt the slide.'], kill: ['{A} slips down the flooded marble steps and strikes {A_poss} head fatally.'] }
+      ]
+    },
+    {
+      id: 'prism_canyon', name: 'The Prism Canyon', accent: '#df8c70',
+      desc: 'Red sandstone walls laced with giant mirrored crystal veins bend sunlight into dazzling illusions—hiding real threats behind false silhouettes.',
+      weather: ['Rainbow glare turns canyon walls blinding bright.', 'Echoes double every footstep around tight bends.', 'Cool evening shadows sharpen mirrored rock edges.'],
+      hazards: [
+        { name: 'Blinding Focus Beam', chance: 0.14, intro: 'Noon sunlight hits mirrored quartz overhead, searing a narrow canyon path.', survive: ['{A} ducks inside an opaque sandstone pocket until the angle shifts.'], kill: ['Caught inside the scorching beam, {A} is blinded and overcome by burns on the ledges.'] },
+        { name: 'Mirage Cliff Fall', chance: 0.12, intro: 'Reflected crystals paint solid ground right across a sharp ravine edge.', survive: ['{A} tosses a pebble ahead and stops inches short of empty air.'], kill: ['Chasing a false reflection across crystal rock, {A} steps right off the cliffside.'] },
+        { name: 'Razor Quartz Slide', chance: 0.09, intro: 'Heat fractures dislodge glistening shards from the upper wall.', survive: ['{A} shields {A_poss} head behind a thick pack as glass pebbles chime past.'], kill: ['A falling crystal slab slashes down the gorge, catching {A} mid-dash.'] }
+      ]
+    },
+    {
+      id: 'conservatory', name: 'The Overgrown Conservatory', accent: '#7bc950',
+      desc: 'An enormous cracked glass dome traps steaming jungle flora, snapping vines, hissing copper pipes, and clouds of hallucinogenic pollen.',
+      weather: ['Condensation pours softly from high dome rafters.', 'Heavy sweet perfume masks sour chemical steam.', 'Distant metal groans inside tangled fern roots.'],
+      hazards: [
+        { name: 'Predatory Vine Lash', chance: 0.16, intro: 'Barbed crimson vines whip outward from a disturbed flowerbed.', survive: ['{A} hacks free at the stem and scrambles across a dry catwalk.'], kill: ['Thorny vines coil tight around {A}, dragging {A_obj} deep into the dense canopy.'] },
+        { name: 'Hallucinogenic Pollen Burst', chance: 0.12, intro: 'Giant orchids puff clouds of shimmering gold pollen across the aisle.', survive: ['{A} smashes a glass sprinkler pipe to soak down the air.'], kill: ['Coughing thick golden pollen, {A} wanders straight off a rusty maintenance balcony.'] },
+        { name: 'Steam Pipe Rupture', chance: 0.09, intro: 'Pressurized greenhouse pipes shriek and burst white-hot.', survive: ['{A} drops flat under the iron bench while steam curls overhead.'], kill: ['Blistered instantly by a ruptured steam main, {A} falls beside the ferns.'] }
+      ]
+    },
+    {
+      id: 'sinking_harbor', name: 'The Sinking Harbor', accent: '#4d9bb8',
+      desc: 'Leaning cargo ships, towering rusted containers, thick oil slicks, and booming foghorns turn low-tide docks into a rusting steel labyrinth.',
+      weather: ['A deep foghorn vibrates through rusted hulls.', 'Sea mist smothers container alleys in gray.', 'Black oil gleams faintly beside floating wooden pallets.'],
+      hazards: [
+        { name: 'Shifting Container Crash', chance: 0.15, intro: 'Salt-eaten cables groan before a forty-foot steel container tips sideways.', survive: ['{A} leaps through an open cargo door seconds before steel hammers steel.'], kill: ['A collapsing stack of shipping containers flattens {A} along the wet pier.'] },
+        { name: 'Ignited Oil Slick', chance: 0.11, intro: 'Sparks catch drifting black fuel across the narrow harbor channel.', survive: ['{A} sprints over floating beams ahead of the roaring green-orange wave.'], kill: ['Flames erupt across the slick water, cutting off {A}’s escape from the dock.'] },
+        { name: 'Cargo Hold Flooding', chance: 0.09, intro: 'The tide breaches a rusty hatch inside a tilted freighter.', survive: ['{A} scrambles up painted hull ribs to the upper deck rail.'], kill: ['Slammed shut by rushing seawater, {A} is trapped beneath the tilted hull.'] }
+      ]
+    },
+    {
+      id: 'hedge_maze', name: 'The Shifting Hedge Maze', accent: '#56a868',
+      desc: 'Manicured estate walls twenty feet tall slide silently onto new tracks every midnight—separating allies, trapping loners, and forcing sudden duels.',
+      weather: ['Mechanical gears grind softly deep underground.', 'Dews cling darkly to trimmed black hedges.', 'Garden lanterns blink out one corridor at a time.'],
+      hazards: [
+        { name: 'Midnight Wall Shift', chance: 0.19, intro: 'Stone tracks rumble beneath moss as twenty-foot hedges pivot rapidly.', survive: ['{A} sprints straight through a narrowing seam before it clicks shut.'], kill: ['Caught between converging iron-cored walls, {A} is crushed inside the dark turn.'] },
+        { name: 'Poisoned Rose Thorns', chance: 0.10, intro: 'Thick dark briars burst outward along a dead-end corridor.', survive: ['{A} wraps {A_poss} jacket around {A_poss} arms and climbs carefully clear.'], kill: ['Deeply laced with blackthorn toxin, {A} weakens fast and collapses by the fountain.'] },
+        { name: 'Hedge Stalker Hound', chance: 0.09, intro: 'Glowing eyes flicker cleanly behind the trimmed archway.', survive: ['{A} drops down a stone grate until heavy paws pad past.'], kill: ['Trapped in a dead-end alcove, {A} stands no chance against the mutt.'] }
+      ]
+    }
+  ];
+
+  /* ==================== MASSIVE COMBINATORIAL EVENT LIBRARIES ==================== */
+  const KILL_WEAPONS = [
+    'a jagged machete', 'a twin-bladed dagger', 'a stolen spear', 'a heavy iron pipe', 'a recurve bow',
+    'a weighted hatchet', 'a serrated hunting knife', 'a sharpened rebar pole', 'a brass trident',
+    'a shattered glass shard', 'a short sword', 'throwing knives', 'a barbed snare wire', 'a spiked club'
+  ];
+
+  const KILL_TEMPLATES = [
+    '{A} ambushes {B} from the shadows and finishes it cleanly with {W}.',
+    '{A} catches {B} off guard near the water and drives {W} through {B_poss} ribs.',
+    'After a brutal minute-long grapple, {A} wrestles {W} away from {B} and strikes.',
+    '{A} corners {B} against a dead end, ignores {B_poss} plea, and uses {W}.',
+    '{A} stalks {B} for half a mile before ending {B_obj} silently with {W}.',
+    'A clean ambush: {A} drops from higher ground and takes {B} out with {W}.',
+    '{A} lures {B} out with a fake whistle, then ends the fight in seconds with {W}.',
+    '{A} trades blows fiercely with {B} before landing the final strike with {W}.',
+    '{A} tracks {B}’s blood trail to a hiding spot and finishes {B_obj} with {W}.',
+    '{A} refuses to blink when {B} lunges—one sidestep and {W} decides the duel.',
+    '{A} waits until {B} lowers {B_poss} guard over a backpack, striking fast with {W}.',
+    'Hands shaking barely at all, {A} catches {B} turning to flee and throws {W} dead-center.',
+    '{A} knocks {B} flat with a heavy rock, leaving no second chances with {W}.',
+    'Desperate and cornered, {A} lashes out wildly with {W}—hitting {B} fatally.'
+  ];
+
+  const BETRAYAL_KILL_TEMPLATES = [
+    'Cold-blooded betrayal: {A} watches {B} fall asleep by the fire, then reaches for {W}.',
+    '{A} offers to watch {B}’s back while {B_subj} drinks—then shoves {B_obj} down and strikes with {W}.',
+    'Tears brimming but jaw locked, {A} decides only one of them walks out and uses {W} on {B}.',
+    'The truce shatters in one heartbeat: {A} blindsides {B} mid-sentence with {W}.',
+    'After days together, {A} quietly slips {W} free and ends {B} before {B_subj} even hears a step.'
+  ];
+
+  const DUEL_ESCAPE_TEMPLATES = [
+    '{A} lunges for {B} with {W}, only slicing {B_poss} sleeve before {B_subj} bolts out of sight.',
+    '{A} and {B} collide hard in the brush; both stagger away bleeding, neither willing to chase.',
+    '{B} barely dodges {A}’s swing of {W} and kicks dirt into {A_poss} eyes to escape.',
+    '{A} throws {W} past {B}’s ear—a hair shy of a cannon.',
+    '{B} scrambles over sharp rubble and vanishes before {A} can finish the chase.',
+    '{A} nearly pins {B} down until a sudden distant noise spooks them apart.'
+  ];
+
+  const SOLO_TEMPLATES = [
+    '{A} spends the afternoon patching a torn pack and listening for footsteps.',
+    '{A} finds clean water tucked inside a shaded crack and quietly refills a flask.',
+    '{A} hides high off the ground, watching birds dart whenever someone moves below.',
+    '{A} nearly sets a snare trap backwards before fixing it with a dry grin.',
+    '{A} stares at the empty sky for a long quiet stretch, steadying {A_poss} nerves.',
+    '{A} discovers half-rotten rations—risking a bite keeps {A_obj} moving anyway.',
+    '{A} smears mud over bright clothing to disappear against the terrain.',
+    '{A} hears snapping branches twenty yards away and holds {A_poss} breath for ten minutes.',
+    '{A} practices silent footwork across loose debris until dawn burns through.',
+    '{A} carves a quiet mark into {A_poss} boot heel to track each day survived.',
+    '{A} scavenges dry tinder and decides against lighting a smoke giveaway.',
+    '{A} nearly steps on an old tripwire before stopping just inches short.',
+    '{A} whispers home memories to {A_refl} until shivering turns to stubborn calm.',
+    '{A} spots smoke drifting across the horizon and wisely heads the opposite way.',
+    '{A} sharpens a broken metal strip slowly into a crude blade.',
+    '{A} finds an abandoned sleeping roll still warm—someone just left minutes ago.'
+  ];
+
+  const PLAYSTYLE_SOLO = {
+    Career: ['{A} polishes {A_poss} weapon methodically, daring anyone nearby to try something.', '{A} patrols high ground openly, radiating pure threat energy across the valley.'],
+    Clever: ['{A} diagrams escape angles in the dirt before memorizing every sightline.', '{A} rigs a rattling decoy line meant to bait careless hunters south.'],
+    Stealthy: ['{A} moves without rustling a single leaf, slipping straight past a loud camp.', '{A} buries every trace of {A_poss} firepit under damp ash before drifting away.'],
+    Underdog: ['{A} keeps a shaking hand steady over dry leaves—still here, still breathing.', '{A} quietly slips an extra bandage from a forgotten crate nobody bothered checking.'],
+    Aggressive: ['{A} kicks over an empty camp on purpose just to send a loud message.', '{A} tracks fresh boot prints ruthlessly, jaw clenched tight.'],
+    Loyal: ['{A} saves half {A_poss} dry crackers just in case {A_subj} crosses someone worth trusting.', '{A} stands motionless remembering who stood beside {A_obj} back in the Training Center.'],
+    Wildcard: ['{A} starts humming a mocking Capitol jingle softly in the dark just to mess with nearby ears.', '{A} leaves a bizarre pile of stacked pebbles right in the trail for zero logical reason.']
+  };
+
+  const INTERACTION_BOND = [
+    '{A} shares dry bandages with {B} without asking for anything back.',
+    '{A} and {B} whisper stories past midnight, realizing they actually trust each other.',
+    '{A} pulls {B} behind cover when footsteps scrape too close—an unspoken alliance is born.',
+    '{A} splits half a canteen with {B}; they agree to watch each other’s backs.',
+    '{A} and {B} silently agree to trade first watch through the cold stretch.',
+    '{A} laughs quietly at a dry joke from {B}—the first real smile since the Reaping.',
+    '{A} helps {B} untangle a jammed clasp, turning tense strangers into true allies.'
+  ];
+
+  const INTERACTION_ROMANCE = [
+    '{A} reaches out and squeezes {B}’s hand in the dark; neither lets go until dawn.',
+    'Resting shoulder-to-shoulder beneath cover, {A} admits {A_subj} isn’t sure {A_subj} could ever lift a weapon against {B}.',
+    'A soft, reckless moment catches them off guard—{A} kisses {B} before either thinks about the cameras.',
+    '{A} bandages {B}’s cut with startling tenderness, lingering a heartbeat too long.'
+  ];
+
+  const INTERACTION_RIVAL = [
+    '{A} steals food directly off {B}’s rock edge and glares back daring {B_obj} to follow.',
+    'A brief standoff turns bitter as {A} insults {B}’s district loud enough to echo.',
+    '{A} catches {B} eyeing {A_poss} pack and shoves {B_obj} hard—bad blood locked in.',
+    '{A} intentionally leads noise straight toward {B}’s hiding spot before slipping away.'
+  ];
+
+  const SPONSOR_ITEMS = [
+    'a tiny silver vial of numbing medicine', 'a sealed canteen of crisp cold water',
+    'a sleek folding hunting knife', 'a packet of warm broth and salt crackers',
+    'clean gauze and antiseptic ointment', 'a compact magnesium firestarter',
+    'thermal emergency foil', 'dried fruit and electrolyte tabs',
+    'a jar of burn salve', 'a roll of waterproof cord'
+  ];
+
+  const OPENING_LINES = [
+    'draw thunderous roars from the Capitol balconies.',
+    'turn every lens toward their chariot as sparks shower the avenue.',
+    'command dead silence before explosive applause shakes the square.',
+    'wave coolly like they already own the cameras.',
+    'lock fierce matching glares—pure intimidation straight out of the gate.',
+    'nearly lose balance when the chariot jolts, playing it off with an accidental crowd-pleasing grin.',
+    'ignite early betting rumors across the luxury suites.',
+    'keep chin high and eyes locked straight ahead—unbothered and unforgettable.'
+  ];
+
+  const TRAINING_LINES = [
+    '{A} dominates the blade station, drawing wary side-glances across the gym.',
+    '{A} slips cleanly through the camouflage pit, disappearing twice while instructors blink.',
+    '{A} drops every arrow tight inside the target center, cool as ice.',
+    '{A} quietly studies knot-tying and edible plants while bigger threats flex nearby.',
+    '{A} fumbles a heavy spear badly, earning muffled snickers from across the mat.',
+    '{A} eavesdrops quietly by the water fountain on who hates whom.',
+    '{A} impresses a veteran trainer by snapping a complex snare trap together in seconds.',
+    '{A} flips cleanly off the climbing wall and sticks the landing effortlessly.',
+    '{A} refuses to touch any weapons, silently watching everyone else’s tells instead.'
+  ];
+
+  const PRIVATE_SESSION_LINES = [
+    '{A} nails three moving targets in under five seconds before bowing sarcastically.',
+    '{A} ignores the rack completely, building a deadly improvised trap from stray rope and weights.',
+    '{A} fires straight past the Gamemakers’ booth to snap a hanging banner right in half.',
+    '{A} freezes the judges silent by tossing down {A_poss} weapon and staring dead into the glass.',
+    '{A} showcases razor-fast knife throwing, splitting a wooden stake cleanly down the seam.',
+    '{A} slips up behind the projection screen unnoticed—the judges jump when {A_subj} clears {A_poss} throat.',
+    '{A} nervously fumbles the first throw, then recovers with an unexpectedly lethal second shot.',
+    '{A} accidentally trips over a heavy mat, turning the mess into a stubborn, hilarious save.',
+    '{A} breaks down survival water filters rapidly, dazzling the quiet strategists up top.',
+    '{A} walks in, hits one absurdly impossible bullseye blindside, drops the bow, and exits early.'
+  ];
+
+  const INTERVIEW_LINES = [
+    'cracks up the entire arena with razor-sharp sarcasm—huge spike in crowd favor.',
+    'drops a quiet, devastatingly honest line that leaves the Capitol dead silent and sobbing.',
+    'boldly flirts straight at the cameras, winning instant fan clubs in the upper tiers.',
+    'promises zero mercy onstage, drawing thrilled gasps from the bettors.',
+    'accidentally trips on the stage stairs and plays it off so charmingly the crowd chants {A_poss} name.',
+    'hints at a blossoming crush inside the Tribute Center—the crowd completely loses its mind.',
+    'throws subtle shade at high-scoring favorites, sparking instant rivalry chatter.',
+    'speaks simply about wanting to go home, stealing hearts straight through the screen.',
+    'rambles nervously through two bad jokes—awkward, unforgettable, oddly endearing.'
+  ];
+
+  const BLOODBATH_LOOT = [
+    '{A} vaults across a crate and snatches {W} plus a half-full pack before diving clear.',
+    '{A} dives flat for {W} and rolls clear of swinging blades by pure inches.',
+    '{A} rips open a gold supply tube for medicine and bolts cleanly outward.',
+    '{A} claims a waterproof pack stuffed with rations and rope, eyes darting everywhere.',
+    '{A} grabs {W} straight out of a falling tribute’s grip and disappears.',
+    '{A} scoops up a steel canteen and flint pack while chaos explodes six feet away.'
+  ];
+
+  const BLOODBATH_FLEE = [
+    '{A} ignores the Cornucopia completely and bolts hard the second the gong rings.',
+    '{A} takes two quick steps, reads the bloodlust ahead, and wisely peels away empty-handed.',
+    '{A} slips straight down the perimeter before the first blade swings.',
+    '{A} hesitates a heartbeat, locks eyes with a charging threat, and sprints for cover.'
+  ];
+
+  /* ==================== APP STATE ==================== */
+  let state = {
+    tributes: [],
+    activeGame: null,
+    history: [],
+    editingTributeId: null,
+    draftPhoto: null,
+    tributeFilter: 'ALL',
+    tributeSearch: '',
+    reapingDraft: {
+      title: '74th Hunger Games',
+      volunteers: true,
+      quellOn: false,
+      quellTwist: 'all_victors',
+      pickArena: false,
+      arenaId: ARENAS[0].id,
+      slots: [], // 12 arrays of 2 slots: { tributeId, origId, volunteered, volHistory: [] }
+      volChecked: false
+    },
+    pickerCtx: null, // { d, s }
+    bondsTab: 'alive',
+    revealLimit: Infinity
+  };
+
+  /* ==================== UTILITY HELPERS ==================== */
+  const $ = (sel) => document.querySelector(sel);
+  const uid = () => 't_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+  const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const randInt = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+  function esc(str) {
+    return String(str ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function showToast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  function getPronouns(p) {
+    if (p === 'he') return { subj: 'he', obj: 'him', poss: 'his', refl: 'himself', is: 'is' };
+    if (p === 'she') return { subj: 'she', obj: 'her', poss: 'her', refl: 'herself', is: 'is' };
+    return { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves', is: 'are' };
+  }
+
+  function fmt(tpl, A, B = null, extra = {}) {
+    const pa = getPronouns(A?.pronouns || 'they');
+    const pb = getPronouns(B?.pronouns || 'they');
+    let out = tpl
+      .replaceAll('{A}', A ? esc(A.name) : '')
+      .replaceAll('{A_subj}', pa.subj)
+      .replaceAll('{A_obj}', pa.obj)
+      .replaceAll('{A_poss}', pa.poss)
+      .replaceAll('{A_refl}', pa.refl)
+      .replaceAll('{A_is}', pa.is);
+    if (B) {
+      out = out
+        .replaceAll('{B}', esc(B.name))
+        .replaceAll('{B_subj}', pb.subj)
+        .replaceAll('{B_obj}', pb.obj)
+        .replaceAll('{B_poss}', pb.poss)
+        .replaceAll('{B_refl}', pb.refl)
+        .replaceAll('{B_is}', pb.is);
+    }
+    if (extra.W) out = out.replaceAll('{W}', esc(extra.W));
+    if (extra.ITEM) out = out.replaceAll('{ITEM}', esc(extra.ITEM));
+    return out;
+  }
+
+  function avatarColor(name) {
+    const palette = [
+      ['#5c4314', '#221807'], ['#233e59', '#0e1b29'], ['#56232c', '#200c11'],
+      ['#1e4d3e', '#0b211a'], ['#462b5c', '#1a0f26'], ['#59361d', '#24140a']
+    ];
+    let hash = 0;
+    for (let i = 0; i < (name || '').length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    return palette[hash % palette.length];
+  }
+
+  function initials(name) {
+    const parts = String(name || '?').trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return (parts[0] || '?').slice(0, 2).toUpperCase();
+  }
+
+  function avatarHTML(t, size = '', extraClass = '') {
+    if (!t) return `<div class="avatar ${size} ${extraClass}">?</div>`;
+    if (t.photo) {
+      return `<div class="avatar ${size} ${extraClass}"><img src="${t.photo}" alt="${esc(t.name)}" /></div>`;
+    }
+    const [c1, c2] = avatarColor(t.name);
+    return `<div class="avatar ${size} ${extraClass}" style="background:radial-gradient(circle at 30% 25%, ${c1}, ${c2});">${esc(initials(t.name))}</div>`;
+  }
+
+  /* ==================== PERSISTENCE ==================== */
+  function saveAll() {
+    try {
+      localStorage.setItem(KEYS.tributes, JSON.stringify(state.tributes));
+      if (state.activeGame) localStorage.setItem(KEYS.active, JSON.stringify(state.activeGame));
+      else localStorage.removeItem(KEYS.active);
+      localStorage.setItem(KEYS.history, JSON.stringify(state.history));
+    } catch (e) {
+      showToast('Storage almost full — try removing extra photos.');
+    }
+  }
+
+  function loadAll() {
+    try {
+      const t = JSON.parse(localStorage.getItem(KEYS.tributes) || 'null');
+      if (Array.isArray(t) && t.length > 0) {
+        state.tributes = t;
+      } else {
+        state.tributes = PRE_SEEDED.map((p) => ({
+          id: uid(), name: p.name, homeDistrict: p.homeDistrict,
+          pronouns: p.pronouns, playstyle: p.playstyle, photo: null
+        }));
+      }
+      state.activeGame = JSON.parse(localStorage.getItem(KEYS.active) || 'null');
+      state.history = JSON.parse(localStorage.getItem(KEYS.history) || '[]');
+    } catch {
+      state.tributes = PRE_SEEDED.map((p) => ({
+        id: uid(), name: p.name, homeDistrict: p.homeDistrict,
+        pronouns: p.pronouns, playstyle: p.playstyle, photo: null
+      }));
+      state.activeGame = null;
+      state.history = [];
+    }
+    saveAll();
+  }
+
+  /* ==================== NAVIGATION & FX CANVAS ==================== */
+  let fxMode = 'fire'; // 'fire' | 'embers' | 'blood' | 'sky' | 'none'
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+    const target = $(`#screen-${id}`);
+    if (target) target.classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+
+    if (id === 'splash') fxMode = 'fire';
+    else if (id === 'menu') fxMode = 'embers';
+    else if (id === 'play') updatePlayTheme();
+    else fxMode = 'embers';
+
+    if (id === 'menu') renderMenu();
+    if (id === 'tributes') renderTributes();
+    if (id === 'history') renderHistory();
+  }
+
+  function initFXCanvas() {
+    const canvas = $('#fx-canvas');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0;
+    const sparks = [];
+    const flames = [];
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      W = canvas.width = Math.max(320, Math.round(rect.width));
+      H = canvas.height = Math.max(480, Math.round(rect.height));
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    for (let i = 0; i < 42; i++) {
+      sparks.push({
+        x: Math.random() * 480,
+        y: Math.random() * 900,
+        r: 1 + Math.random() * 2.4,
+        vy: 0.4 + Math.random() * 1.4,
+        vx: (Math.random() - 0.5) * 0.6,
+        alpha: Math.random() * 0.75 + 0.15,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+    for (let i = 0; i < 24; i++) {
+      flames.push({
+        x: (i / 23) * 1.05 - 0.02,
+        w: 0.08 + Math.random() * 0.09,
+        h: 0.18 + Math.random() * 0.22,
+        speed: 0.8 + Math.random() * 1.8,
+        phase: Math.random() * 6.28
+      });
+    }
+
+    let tick = 0;
+    function frame() {
+      tick += 0.025;
+      ctx.clearRect(0, 0, W, H);
+
+      if (fxMode === 'fire') {
+        // Warm underglow
+        const glow = ctx.createRadialGradient(W * 0.5, H * 1.02, W * 0.05, W * 0.5, H * 0.96, H * 0.62);
+        glow.addColorStop(0, 'rgba(255, 165, 50, 0.58)');
+        glow.addColorStop(0.35, 'rgba(205, 65, 15, 0.36)');
+        glow.addColorStop(0.7, 'rgba(85, 16, 8, 0.15)');
+        glow.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Layered flame tongues along bottom & edges
+        flames.forEach((f, idx) => {
+          const edgeBoost = (f.x < 0.18 || f.x > 0.82) ? 0.18 : 0;
+          const sway = Math.sin(tick * f.speed + f.phase) * 16;
+          const fh = (f.h + edgeBoost + Math.sin(tick * (f.speed * 1.3) + f.phase) * 0.05) * H;
+          const cx = f.x * W;
+          const fw = f.w * W;
+          const grad = ctx.createLinearGradient(cx, H, cx + sway, H - fh);
+          if (idx % 3 === 0) {
+            grad.addColorStop(0, 'rgba(255, 225, 130, 0.72)');
+            grad.addColorStop(0.35, 'rgba(255, 125, 25, 0.52)');
+            grad.addColorStop(1, 'rgba(130, 20, 5, 0)');
+          } else {
+            grad.addColorStop(0, 'rgba(255, 145, 35, 0.58)');
+            grad.addColorStop(0.5, 'rgba(185, 42, 12, 0.34)');
+            grad.addColorStop(1, 'rgba(40, 8, 5, 0)');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(cx - fw, H + 10);
+          ctx.quadraticCurveTo(cx - fw * 0.35, H - fh * 0.55, cx + sway, H - fh);
+          ctx.quadraticCurveTo(cx + fw * 0.35, H - fh * 0.55, cx + fw, H + 10);
+          ctx.closePath();
+          ctx.fill();
+        });
+      }
+
+      if (fxMode === 'fire' || fxMode === 'embers' || fxMode === 'blood') {
+        const count = fxMode === 'embers' ? 16 : (fxMode === 'blood' ? 30 : 42);
+        for (let i = 0; i < count; i++) {
+          const s = sparks[i];
+          s.y -= s.vy * (fxMode === 'fire' ? 1.5 : fxMode === 'blood' ? 1.25 : 0.45);
+          s.x += s.vx + Math.sin(tick * 1.4 + s.phase) * 0.35;
+          if (s.y < -12) { s.y = H + 12; s.x = Math.random() * W; }
+          if (s.x < -10) s.x = W + 10;
+          if (s.x > W + 10) s.x = -10;
+          const a = s.alpha * (fxMode === 'embers' ? 0.55 : 0.9);
+          ctx.fillStyle = fxMode === 'blood'
+            ? `rgba(255, ${75 + (i % 5) * 20}, 65, ${a})`
+            : `rgba(255, ${185 + (i % 4) * 16}, 85, ${a})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (fxMode === 'sky') {
+        for (let i = 0; i < 22; i++) {
+          const s = sparks[i];
+          s.y -= 0.12;
+          if (s.y < -8) s.y = H + 8;
+          const pulse = 0.25 + 0.55 * Math.abs(Math.sin(tick * 0.7 + s.phase));
+          ctx.fillStyle = `rgba(195, 220, 255, ${pulse * 0.55})`;
+          ctx.beginPath();
+          ctx.arc(s.x % W, s.y, s.r * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+    frame();
+  }
+
+  /* ==================== MENU ==================== */
+  function renderMenu() {
+    const resBtn = $('#menu-resume');
+    const sub = $('#resume-sub');
+    if (state.activeGame && state.activeGame.step !== 'victor') {
+      resBtn.classList.add('highlight');
+      resBtn.classList.remove('disabled');
+      sub.textContent = `${state.activeGame.title} • ${stepLabel(state.activeGame)}`;
+    } else {
+      resBtn.classList.remove('highlight');
+      resBtn.classList.add('disabled');
+      sub.textContent = 'No active Games in progress';
+    }
+  }
+
+  /* ==================== MY TRIBUTES LIBRARY ==================== */
+  function renderTributes() {
+    const chips = $('#tribute-filter-chips');
+    let chipHTML = `<button class="chip ${state.tributeFilter === 'ALL' ? 'active' : ''}" data-dfilter="ALL">All (${state.tributes.length})</button>`;
+    chipHTML += `<button class="chip ${state.tributeFilter === '0' ? 'active' : ''}" data-dfilter="0">Unassigned</button>`;
+    for (let d = 1; d <= 12; d++) {
+      chipHTML += `<button class="chip ${state.tributeFilter === String(d) ? 'active' : ''}" data-dfilter="${d}">D${d}</button>`;
+    }
+    chips.innerHTML = chipHTML;
+    chips.querySelectorAll('.chip').forEach((c) => {
+      c.onclick = () => {
+        state.tributeFilter = c.dataset.dfilter;
+        renderTributes();
+      };
+    });
+
+    const q = state.tributeSearch.trim().toLowerCase();
+    const list = state.tributes.filter((t) => {
+      if (state.tributeFilter !== 'ALL' && String(t.homeDistrict || 0) !== state.tributeFilter) return false;
+      if (q && !t.name.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => (a.homeDistrict || 99) - (b.homeDistrict || 99) || a.name.localeCompare(b.name));
+
+    $('#tributes-count').textContent = `${state.tributes.length} tribute${state.tributes.length === 1 ? '' : 's'} saved`;
+
+    const container = $('#tributes-list');
+    if (!list.length) {
+      container.innerHTML = `<div class="empty-state">No tributes match your filter. Tap <strong>+ Create New Tribute</strong> above to add one!</div>`;
+      return;
+    }
+
+    container.innerHTML = list.map((t) => {
+      let opts = `<option value="0" ${!t.homeDistrict ? 'selected' : ''}>Unassigned</option>`;
+      for (let d = 1; d <= 12; d++) {
+        opts += `<option value="${d}" ${t.homeDistrict === d ? 'selected' : ''}>District ${d}</option>`;
+      }
+      return `
+        <div class="card tribute-card">
+          ${avatarHTML(t)}
+          <div class="tribute-meta">
+            <div class="tribute-name">${esc(t.name)}</div>
+            <div class="tribute-sub">
+              <span class="badge">${t.homeDistrict ? 'District ' + t.homeDistrict : 'Unassigned'}</span>
+              ${t.playstyle && t.playstyle !== 'None' ? `<span class="badge slate">${esc(t.playstyle)}</span>` : ''}
+            </div>
+            <div class="tribute-actions">
+              <button class="mini-btn" data-edit="${t.id}">✎ Edit</button>
+              <select class="mini-select" data-quick-d="${t.id}" aria-label="Change District">${opts}</select>
+              <button class="btn-ghost-danger" data-del="${t.id}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('[data-edit]').forEach((b) => {
+      b.onclick = () => openTributeForm(b.dataset.edit);
+    });
+    container.querySelectorAll('[data-quick-d]').forEach((sel) => {
+      sel.onchange = () => {
+        const trib = state.tributes.find((x) => x.id === sel.dataset.quickD);
+        if (trib) {
+          trib.homeDistrict = parseInt(sel.value, 10) || 0;
+          saveAll();
+          showToast(`${trib.name} → ${trib.homeDistrict ? 'District ' + trib.homeDistrict : 'Unassigned'}`);
+          renderTributes();
+        }
+      };
+    });
+    container.querySelectorAll('[data-del]').forEach((b) => {
+      b.onclick = () => {
+        const trib = state.tributes.find((x) => x.id === b.dataset.del);
+        if (!trib) return;
+        if (!confirm(`Delete ${trib.name} from My Tributes?`)) return;
+        state.tributes = state.tributes.filter((x) => x.id !== b.dataset.del);
+        saveAll();
+        renderTributes();
+        showToast(`${trib.name} removed`);
+      };
+    });
+  }
+
+  /* ==================== CREATE / EDIT TRIBUTE ==================== */
+  function populateDistrictSelect(sel, includeUnassigned = true) {
+    let html = includeUnassigned ? `<option value="0">Unassigned</option>` : '';
+    for (let d = 1; d <= 12; d++) html += `<option value="${d}">District ${d}</option>`;
+    sel.innerHTML = html;
+  }
+
+  function openTributeForm(editId = null) {
+    state.editingTributeId = editId;
+    populateDistrictSelect($('#tribute-district-input'), true);
+
+    if (editId) {
+      const t = state.tributes.find((x) => x.id === editId);
+      if (!t) return;
+      $('#tribute-form-title').textContent = 'Edit Tribute';
+      $('#tribute-name-input').value = t.name;
+      $('#tribute-district-input').value = String(t.homeDistrict || 0);
+      $('#tribute-pronoun-input').value = t.pronouns || 'they';
+      $('#tribute-style-input').value = t.playstyle || 'None';
+      state.draftPhoto = t.photo || null;
+      $('#btn-save-another').style.display = 'none';
+    } else {
+      $('#tribute-form-title').textContent = 'Create Tribute';
+      $('#tribute-name-input').value = '';
+      $('#tribute-district-input').value = '0';
+      $('#tribute-pronoun-input').value = 'they';
+      $('#tribute-style-input').value = 'None';
+      state.draftPhoto = null;
+      $('#btn-save-another').style.display = 'block';
+    }
+    syncPhotoPreview();
+    showScreen('tribute-form');
+  }
+
+  function syncPhotoPreview() {
+    if (state.draftPhoto) {
+      $('#photo-preview').src = state.draftPhoto;
+      $('#photo-preview').style.display = 'block';
+      $('#photo-placeholder').style.display = 'none';
+      $('#btn-clear-photo').style.display = 'inline-flex';
+    } else {
+      $('#photo-preview').style.display = 'none';
+      $('#photo-placeholder').style.display = 'block';
+      $('#btn-clear-photo').style.display = 'none';
+    }
+  }
+
+  function handlePhotoUpload(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 160;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        state.draftPhoto = c.toDataURL('image/jpeg', 0.72);
+        syncPhotoPreview();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function saveTribute(stayOnForm = false) {
+    const name = $('#tribute-name-input').value.trim();
+    if (!name) {
+      showToast('Enter a tribute name first!');
+      $('#tribute-name-input').focus();
+      return;
+    }
+    const data = {
+      name,
+      homeDistrict: parseInt($('#tribute-district-input').value, 10) || 0,
+      pronouns: $('#tribute-pronoun-input').value || 'they',
+      playstyle: $('#tribute-style-input').value || 'None',
+      photo: state.draftPhoto || null
+    };
+    if (state.editingTributeId) {
+      const idx = state.tributes.findIndex((x) => x.id === state.editingTributeId);
+      if (idx >= 0) state.tributes[idx] = { ...state.tributes[idx], ...data };
+      showToast(`Saved ${name}`);
+    } else {
+      state.tributes.push({ id: uid(), ...data });
+      showToast(`Added ${name}!`);
+    }
+    saveAll();
+    if (stayOnForm) {
+      state.editingTributeId = null;
+      $('#tribute-name-input').value = '';
+      state.draftPhoto = null;
+      syncPhotoPreview();
+      $('#tribute-name-input').focus();
+    } else {
+      showScreen('tributes');
+    }
+  }
+
+  /* ==================== CREATE NEW GAMES ==================== */
+  function openNewGames() {
+    const nextNum = 74 + state.history.length;
+    $('#games-title-input').value = `${nextNum}th Hunger Games`;
+    const arenaSel = $('#opt-arena-select');
+    arenaSel.innerHTML = ARENAS.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    $('#opt-volunteers').checked = state.reapingDraft.volunteers;
+    $('#opt-quell').checked = state.reapingDraft.quellOn;
+    $('#opt-quell-select').style.display = state.reapingDraft.quellOn ? 'block' : 'none';
+    $('#opt-pick-arena').checked = state.reapingDraft.pickArena;
+    $('#opt-arena-select').style.display = state.reapingDraft.pickArena ? 'block' : 'none';
+    showScreen('new-games');
+  }
+
+  function initReapingDraftSlots() {
+    state.reapingDraft.slots = [];
+    for (let d = 1; d <= 12; d++) {
+      state.reapingDraft.slots.push([
+        { tributeId: null, origId: null, volunteered: false, volHistory: [] },
+        { tributeId: null, origId: null, volunteered: false, volHistory: [] }
+      ]);
+    }
+    state.reapingDraft.volChecked = false;
+  }
+
+  function getSlottedSet() {
+    const set = new Set();
+    state.reapingDraft.slots.forEach((pair) => pair.forEach((sl) => {
+      if (sl.tributeId) set.add(sl.tributeId);
+    }));
+    return set;
+  }
+
+  function getBumpedSet() {
+    const set = new Set();
+    state.reapingDraft.slots.forEach((pair) => pair.forEach((sl) => {
+      if (sl.origId) set.add(sl.origId);
+    }));
+    return set;
+  }
+
+  function fillReapingEmpty(randomize = false) {
+    if (randomize) initReapingDraftSlots();
+    const used = getSlottedSet();
+
+    // First pass: assign home-district matches
+    for (let d = 1; d <= 12; d++) {
+      const pair = state.reapingDraft.slots[d - 1];
+      const matches = shuffle(state.tributes.filter((t) => t.homeDistrict === d && !used.has(t.id)));
+      pair.forEach((sl) => {
+        if (!sl.tributeId && matches.length) {
+          const pick = matches.shift();
+          sl.tributeId = pick.id;
+          used.add(pick.id);
+        }
+      });
+    }
+    // Second pass: remaining empty slots get unused tributes
+    const rest = shuffle(state.tributes.filter((t) => !used.has(t.id)));
+    for (let d = 1; d <= 12; d++) {
+      state.reapingDraft.slots[d - 1].forEach((sl) => {
+        if (!sl.tributeId && rest.length) {
+          const pick = rest.shift();
+          sl.tributeId = pick.id;
+          used.add(pick.id);
+        }
+      });
+    }
+    state.reapingDraft.volChecked = false;
+    renderReaping();
+  }
+
+  function getEligibleVolunteers(district, excludeExtraIds = []) {
+    const active = getSlottedSet();
+    const bumped = getBumpedSet();
+    const extra = new Set(excludeExtraIds);
+    return state.tributes.filter((t) =>
+      t.homeDistrict === district &&
+      !active.has(t.id) &&
+      !bumped.has(t.id) &&
+      !extra.has(t.id)
+    );
+  }
+
+  function runVolunteerCheck() {
+    let count = 0;
+    for (let d = 1; d <= 12; d++) {
+      const chance = VOL_ODDS[d] || 0.10;
+      const pair = state.reapingDraft.slots[d - 1];
+      for (let s = 0; s < 2; s++) {
+        const sl = pair[s];
+        if (Math.random() < chance) {
+          const pool = getEligibleVolunteers(d);
+          if (pool.length) {
+            const pick = rand(pool);
+            sl.origId = sl.tributeId;
+            sl.tributeId = pick.id;
+            sl.volunteered = true;
+            sl.volHistory = [pick.id];
+            count++;
+          }
+        }
+      }
+    }
+    state.reapingDraft.volChecked = true;
+    $('#reaping-vol-summary').textContent = count
+      ? `${count} tribute${count === 1 ? '' : 's'} volunteered! Use Again or Undo on any swapped slot.`
+      : 'No volunteers stepped forward this Games.';
+    renderReaping();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderReaping() {
+    const filled = getSlottedSet().size;
+    $('#reaping-sub').textContent = `Districts 1–12 • ${filled} / 24 filled`;
+    $('#reaping-vol-banner').style.display = state.reapingDraft.volChecked ? 'block' : 'none';
+
+    const wrap = $('#reaping-districts');
+    let html = '';
+    for (let d = 1; d <= 12; d++) {
+      const pct = Math.round((VOL_ODDS[d] || 0.1) * 100);
+      html += `<div class="card district-card">
+        <div class="district-head">
+          <div class="district-title">DISTRICT ${d}</div>
+          <span class="badge">${state.reapingDraft.volunteers ? `${pct}% Volunteer` : 'Volunteers OFF'}</span>
+        </div>`;
+
+      for (let s = 0; s < 2; s++) {
+        const sl = state.reapingDraft.slots[d - 1][s];
+        const t = state.tributes.find((x) => x.id === sl.tributeId);
+        const orig = sl.origId ? state.tributes.find((x) => x.id === sl.origId) : null;
+        const canAgain = sl.volunteered && getEligibleVolunteers(d).length > 0;
+
+        html += `<div class="slot-box">`;
+        if (sl.volunteered && orig) {
+          html += `
+            <div class="vol-banner">
+              <span class="vol-strike">${esc(orig.name)}</span>
+              <span class="badge">VOLUNTEERED!</span>
+            </div>`;
+        }
+        html += `
+          <button class="slot-picker-btn ${sl.volunteered ? 'vol' : ''}" data-pick="${d}:${s}">
+            ${t ? avatarHTML(t, 'sm') : `<div class="avatar sm" style="border-style:dashed;opacity:0.45;">+</div>`}
+            <div class="slot-picker-info">
+              <div class="slot-picker-name">${t ? esc(t.name) : '<span style="color:var(--muted);font-weight:500;">Select Tribute...</span>'}</div>
+              <div class="slot-picker-muted">${t ? (t.homeDistrict ? `Home: D${t.homeDistrict}` : 'Unassigned') + (t.playstyle && t.playstyle !== 'None' ? ` • ${esc(t.playstyle)}` : '') : `Slot ${s + 1}`}</div>
+            </div>
+            <span style="color:var(--gold);font-size:0.85rem;">▾</span>
+          </button>`;
+        if (sl.volunteered) {
+          html += `
+            <div class="vol-controls">
+              <button data-vol-again="${d}:${s}" ${canAgain ? '' : 'disabled'}>↻ Again</button>
+              <button data-vol-undo="${d}:${s}">↶ Undo</button>
+            </div>`;
+        }
+        html += `</div>`;
+      }
+      html += `</div>`;
+    }
+    wrap.innerHTML = html;
+
+    wrap.querySelectorAll('[data-pick]').forEach((b) => {
+      b.onclick = () => {
+        const [d, s] = b.dataset.pick.split(':').map(Number);
+        openReapingPicker(d, s);
+      };
+    });
+    wrap.querySelectorAll('[data-vol-again]').forEach((b) => {
+      b.onclick = () => {
+        const [d, s] = b.dataset.volAgain.split(':').map(Number);
+        const sl = state.reapingDraft.slots[d - 1][s];
+        let pool = getEligibleVolunteers(d, sl.volHistory);
+        if (!pool.length) {
+          pool = getEligibleVolunteers(d);
+          sl.volHistory = [];
+        }
+        if (!pool.length) { showToast('No other unused tributes from District ' + d); return; }
+        const pick = rand(pool);
+        sl.tributeId = pick.id;
+        sl.volHistory.push(pick.id);
+        renderReaping();
+      };
+    });
+    wrap.querySelectorAll('[data-vol-undo]').forEach((b) => {
+      b.onclick = () => {
+        const [d, s] = b.dataset.volUndo.split(':').map(Number);
+        const sl = state.reapingDraft.slots[d - 1][s];
+        if (sl.origId) {
+          sl.tributeId = sl.origId;
+          sl.origId = null;
+          sl.volunteered = false;
+          sl.volHistory = [];
+          renderReaping();
+        }
+      };
+    });
+
+    const nextBtn = $('#btn-reaping-next');
+    if (filled < 24) {
+      nextBtn.disabled = true;
+      nextBtn.textContent = `Fill All 24 Slots (${filled}/24)`;
+    } else if (state.reapingDraft.volunteers && !state.reapingDraft.volChecked) {
+      nextBtn.disabled = false;
+      nextBtn.textContent = 'Next → Check Volunteers';
+    } else {
+      nextBtn.disabled = false;
+      nextBtn.textContent = 'Go to Opening Ceremony';
+    }
+  }
+
+  /* ==================== SEARCHABLE PICKER MODAL ==================== */
+  function openReapingPicker(d, s) {
+    state.pickerCtx = { d, s };
+    $('#picker-title').textContent = `District ${d} — Slot ${s + 1}`;
+    $('#picker-search').value = '';
+    renderPickerList();
+    $('#modal-picker').classList.add('open');
+    setTimeout(() => $('#picker-search').focus(), 120);
+  }
+
+  function renderPickerList() {
+    if (!state.pickerCtx) return;
+    const { d, s } = state.pickerCtx;
+    const currentId = state.reapingDraft.slots[d - 1][s].tributeId;
+    const used = getSlottedSet();
+    if (currentId) used.delete(currentId);
+    const q = $('#picker-search').value.trim().toLowerCase();
+
+    const available = state.tributes.filter((t) => {
+      if (used.has(t.id)) return false;
+      if (!q) return true;
+      const dLabel = t.homeDistrict ? `district ${t.homeDistrict} d${t.homeDistrict}` : 'unassigned';
+      return t.name.toLowerCase().includes(q) || dLabel.includes(q) || (t.playstyle || '').toLowerCase().includes(q);
+    });
+
+    const sameD = available.filter((t) => t.homeDistrict === d).sort((a, b) => a.name.localeCompare(b.name));
+    const others = available.filter((t) => t.homeDistrict !== d)
+      .sort((a, b) => (a.homeDistrict || 99) - (b.homeDistrict || 99) || a.name.localeCompare(b.name));
+
+    const rowHTML = (t, showDistBadge) => `
+      <button class="picker-row" data-choose="${t.id}">
+        ${avatarHTML(t, 'sm')}
+        <div style="flex:1;min-width:0;">
+          <div style="font-weight:600;font-size:0.93rem;">${esc(t.name)} ${t.id === currentId ? '<span class="badge" style="margin-left:4px;">Selected</span>' : ''}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${t.playstyle && t.playstyle !== 'None' ? esc(t.playstyle) : 'Random'}</div>
+        </div>
+        ${showDistBadge ? `<span class="badge slate">${t.homeDistrict ? 'D' + t.homeDistrict : 'Any'}</span>` : ''}
+      </button>`;
+
+    let html = '';
+    if (sameD.length) {
+      html += `<div class="picker-section-label">District ${d} Tributes</div>`;
+      html += sameD.map((t) => rowHTML(t, false)).join('');
+    }
+    if (others.length) {
+      html += `<div class="picker-section-label">Other Districts &amp; Unassigned</div>`;
+      html += others.map((t) => rowHTML(t, true)).join('');
+    }
+    if (!sameD.length && !others.length) {
+      html = `<div class="empty-state">No available tributes match your search.</div>`;
+    }
+    $('#picker-body').innerHTML = html;
+    $('#picker-body').querySelectorAll('[data-choose]').forEach((btn) => {
+      btn.onclick = () => {
+        const sl = state.reapingDraft.slots[d - 1][s];
+        sl.tributeId = btn.dataset.choose;
+        sl.origId = null;
+        sl.volunteered = false;
+        sl.volHistory = [];
+        $('#modal-picker').classList.remove('open');
+        renderReaping();
+      };
+    });
+  }
+
+  /* ==================== GAME ENGINE ==================== */
+  function startNewGameObject() {
+    const arena = state.reapingDraft.pickArena
+      ? ARENAS.find((a) => a.id === state.reapingDraft.arenaId) || rand(ARENAS)
+      : rand(ARENAS);
+
+    const twist = state.reapingDraft.quellOn ? state.reapingDraft.quellTwist : null;
+    const tributes = [];
+
+    for (let d = 1; d <= 12; d++) {
+      state.reapingDraft.slots[d - 1].forEach((sl) => {
+        const base = state.tributes.find((x) => x.id === sl.tributeId);
+        if (!base) return;
+        const style = base.playstyle || 'None';
+        const isCareerDist = [1, 2, 4].includes(d);
+        let survival = 0.42 + Math.random() * 0.36;
+        let aggression = 0.25 + Math.random() * 0.45 + (isCareerDist ? 0.14 : 0);
+        let social = 0.30 + Math.random() * 0.45;
+        let appeal = 0.30 + Math.random() * 0.48;
+
+        if (style === 'Career') { aggression += 0.16; survival += 0.08; }
+        if (style === 'Aggressive') { aggression += 0.22; social -= 0.08; }
+        if (style === 'Clever') { survival += 0.14; }
+        if (style === 'Stealthy') { survival += 0.12; aggression -= 0.12; }
+        if (style === 'Loyal') { social += 0.2; }
+        if (style === 'Underdog') { appeal += 0.15; survival += 0.04; }
+        if (style === 'Wildcard') { aggression += Math.random() * 0.2 - 0.05; appeal += 0.12; }
+        if (twist === 'all_victors') { survival += 0.06; aggression += 0.14; }
+
+        tributes.push({
+          id: base.id,
+          name: base.name,
+          photo: base.photo || null,
+          pronouns: base.pronouns || 'they',
+          playstyle: style,
+          district: d,
+          volunteered: !!sl.volunteered,
+          alive: true,
+          kills: 0,
+          deathDay: null,
+          deathCause: '',
+          killerId: null,
+          score: 0,
+          weapon: null,
+          supplies: false,
+          sponsors: 0,
+          injured: false,
+          survival: clamp(survival, 0.2, 0.96),
+          aggression: clamp(aggression, 0.1, 0.98),
+          social: clamp(social, 0.1, 0.96),
+          appeal: clamp(appeal, 0.1, 0.98)
+        });
+      });
+    }
+
+    state.activeGame = {
+      id: 'g_' + Date.now(),
+      title: state.reapingDraft.title.trim() || 'Hunger Games',
+      arenaId: arena.id,
+      arenaRevealed: !!state.reapingDraft.pickArena,
+      twist,
+      step: 'opening',
+      day: 0,
+      quietDays: 0,
+      tributes,
+      rels: {}, // key "idA|idB" -> { type: 'ally'|'career'|'romance'|'rival'|'truce' }
+      currentEvents: [],
+      fallenToday: [],
+      logHighlights: [],
+      bloodbathDone: false,
+      winners: [],
+      createdAt: new Date().toLocaleDateString()
+    };
+
+    // Subtle nudge for district partners to start friendly (not guaranteed!)
+    if (twist !== 'no_alliances') {
+      for (let d = 1; d <= 12; d++) {
+        const pair = tributes.filter((x) => x.district === d);
+        if (pair.length === 2 && Math.random() < 0.55) {
+          setRel(state.activeGame, pair[0].id, pair[1].id, 'ally');
+        }
+      }
+    }
+
+    generateStepEvents(state.activeGame);
+    saveAll();
+    renderPlayScreen();
+    showScreen('play');
+  }
+
+  function pairKey(a, b) {
+    return a < b ? `${a}|${b}` : `${b}|${a}`;
+  }
+  function getRel(g, a, b) {
+    return g.rels[pairKey(a, b)]?.type || null;
+  }
+  function setRel(g, a, b, type) {
+    if (g.twist === 'no_alliances' && (type === 'ally' || type === 'career' || type === 'truce')) return;
+    g.rels[pairKey(a, b)] = { type };
+  }
+  function getT(g, id) {
+    return g.tributes.find((x) => x.id === id) || null;
+  }
+  function aliveList(g) {
+    return g.tributes.filter((x) => x.alive);
+  }
+  function getArena(g) {
+    return ARENAS.find((a) => a.id === g.arenaId) || ARENAS[0];
+  }
+  function checkVictory(g) {
+    const alive = aliveList(g);
+    if (alive.length <= 1) return alive;
+    if (g.twist === 'district_duos' && alive.length === 2 && alive[0].district === alive[1].district) {
+      return alive;
+    }
+    return null;
+  }
+
+  function recordKill(g, killer, victim, text, causeShort, dayLabel) {
+    victim.alive = false;
+    victim.deathDay = dayLabel;
+    victim.deathCause = causeShort;
+    victim.killerId = killer ? killer.id : null;
+    if (killer) killer.kills += 1;
+    g.fallenToday.push(victim.id);
+    g.quietDays = 0;
+
+    // Trigger revenge rivalry if killer killed victim's ally/romance
+    if (killer) {
+      aliveList(g).forEach((other) => {
+        if (other.id === killer.id) return;
+        const r = getRel(g, other.id, victim.id);
+        if (r === 'ally' || r === 'romance' || r === 'career') {
+          setRel(g, other.id, killer.id, 'rival');
+        }
+      });
+    }
+
+    g.currentEvents.push({
+      type: 'kill',
+      tag: dayLabel === 'Bloodbath' ? 'Cornucopia Kill' : 'Cannon Fired',
+      a: killer ? killer.id : victim.id,
+      b: killer ? victim.id : null,
+      text
+    });
+    g.logHighlights.push(`${dayLabel}: ${killer ? killer.name + ' eliminated ' + victim.name : victim.name + ' fell (' + causeShort + ')'}`);
+  }
+
+  /* ==================== GENERATING EVENTS PER STEP ==================== */
+  function generateStepEvents(g) {
+    g.currentEvents = [];
+    g.fallenToday = [];
+    const alive = shuffle(aliveList(g));
+
+    if (g.step === 'opening') {
+      for (let d = 1; d <= 12; d++) {
+        const pair = g.tributes.filter((x) => x.district === d);
+        if (!pair.length) continue;
+        const theme = DISTRICT_THEMES[d];
+        const line = rand(OPENING_LINES);
+        const boost = Math.random() < 0.4;
+        if (boost) pair.forEach((p) => { p.appeal = clamp(p.appeal + 0.08, 0, 1); });
+        g.currentEvents.push({
+          type: boost ? 'loot' : 'normal',
+          tag: `District ${d} • ${theme.industry}`,
+          a: pair[0].id,
+          b: pair[1] ? pair[1].id : null,
+          text: `${esc(pair.map((p) => p.name).join(' and '))} enter wearing ${theme.outfit} and ${line}`
+        });
+      }
+      return;
+    }
+
+    if (g.step === 'training1' || g.step === 'training2' || g.step === 'training3') {
+      const pool = shuffle(alive);
+      const used = new Set();
+      while (pool.length >= 2 && g.currentEvents.length < 10) {
+        const roll = Math.random();
+        const a = pool.pop();
+        if (used.has(a.id)) continue;
+        if (roll < 0.46 && pool.length) {
+          const b = pool.pop();
+          used.add(a.id); used.add(b.id);
+          if (g.twist !== 'no_alliances' && Math.random() < 0.56) {
+            const isCareer = ([1, 2, 4].includes(a.district) && [1, 2, 4].includes(b.district)) || a.playstyle === 'Career' && b.playstyle === 'Career';
+            if (Math.random() < 0.17) {
+              setRel(g, a.id, b.id, 'romance');
+              g.currentEvents.push({ type: 'romance', tag: 'Showmance Spark', a: a.id, b: b.id, text: `${esc(a.name)} and ${esc(b.name)} keep trading quiet looks between stations—rumors spread fast through the gym.` });
+            } else {
+              setRel(g, a.id, b.id, isCareer ? 'career' : 'ally');
+              a.social = clamp(a.social + 0.04, 0, 1);
+              b.social = clamp(b.social + 0.04, 0, 1);
+              g.currentEvents.push({
+                type: 'bond', tag: isCareer ? 'Career Pack' : 'New Alliance', a: a.id, b: b.id,
+                text: isCareer
+                  ? `${esc(a.name)} and ${esc(b.name)} lock in a ruthless Career Pack deal over lunch.`
+                  : `${esc(a.name)} spots ${esc(b.name)} on the stations and quietly offers a truce once the gong hits.`
+              });
+            }
+          } else {
+            setRel(g, a.id, b.id, 'rival');
+            g.currentEvents.push({ type: 'rival', tag: 'Tension', a: a.id, b: b.id, text: fmt(rand(INTERACTION_RIVAL), a, b) });
+          }
+        } else {
+          used.add(a.id);
+          a.survival = clamp(a.survival + 0.03, 0, 1);
+          g.currentEvents.push({ type: 'normal', tag: 'Training Center', a: a.id, text: fmt(rand(TRAINING_LINES), a) });
+        }
+      }
+      // Always make sure at least 1 Career pack line feels lively on day 1
+      if (g.currentEvents.length < 8) {
+        pool.slice(0, 3).forEach((p) => {
+          g.currentEvents.push({ type: 'normal', tag: 'Training Floor', a: p.id, text: fmt(rand(TRAINING_LINES), p) });
+        });
+      }
+      return;
+    }
+
+    if (g.step === 'private') {
+      g.tributes.forEach((t) => {
+        const raw = 2 + Math.round(t.survival * 5 + t.appeal * 3 + (Math.random() * 4 - 1.5));
+        t.score = clamp(raw, 1, 12);
+        if (t.score >= 10) t.appeal = clamp(t.appeal + 0.14, 0, 1);
+        else if (t.score <= 4) t.appeal = clamp(t.appeal - 0.08, 0, 1);
+        g.currentEvents.push({
+          type: t.score >= 10 ? 'loot' : (t.score <= 4 ? 'flee' : 'normal'),
+          tag: `Private Session • District ${t.district}`,
+          a: t.id,
+          text: fmt(rand(PRIVATE_SESSION_LINES), t)
+        });
+      });
+      return;
+    }
+
+    if (g.step === 'scores') {
+      // Displayed cleanly as ranked board in renderPlayScreen
+      return;
+    }
+
+    if (g.step === 'interviews') {
+      shuffle(g.tributes).forEach((t) => {
+        const swing = Math.random();
+        if (swing > 0.65) t.appeal = clamp(t.appeal + 0.12, 0, 1);
+        g.currentEvents.push({
+          type: swing > 0.72 ? 'romance' : (swing < 0.18 ? 'rival' : 'normal'),
+          tag: `District ${t.district} Interview`,
+          a: t.id,
+          text: `${esc(t.name)} ${fmt(rand(INTERVIEW_LINES), t)}`
+        });
+      });
+      return;
+    }
+
+    if (g.step === 'bloodbath') {
+      const bbBoost = g.twist === 'bloodbath_start' ? 0.22 : 0;
+      const rushers = [];
+      const fleers = [];
+
+      alive.forEach((t) => {
+        const rushChance = clamp(t.aggression * 0.85 + bbBoost + (t.weapon ? 0.1 : 0), 0.15, 0.95);
+        if (Math.random() < rushChance) rushers.push(t);
+        else fleers.push(t);
+      });
+
+      // Fleers
+      fleers.forEach((f) => {
+        if (Math.random() < 0.16 + bbBoost) {
+          rushers.push(f);
+        } else {
+          g.currentEvents.push({
+            type: 'flee', tag: 'Fled the Cornucopia', a: f.id,
+            text: fmt(rand(BLOODBATH_FLEE), f)
+          });
+        }
+      });
+
+      // Shuffled Cornucopia chaos
+      const queue = shuffle(rushers);
+      const targetKills = Math.min(
+        Math.max(3, randInt(4, 8) + (g.twist === 'bloodbath_start' ? 3 : 0)),
+        queue.length - 1
+      );
+      let killCount = 0;
+
+      while (queue.length > 0) {
+        const a = queue.shift();
+        if (!a.alive) continue;
+
+        if (queue.length > 0 && (killCount < targetKills || Math.random() < 0.25 + bbBoost)) {
+          const idx = Math.floor(Math.random() * queue.length);
+          const b = queue[idx];
+          if (!b.alive || (getRel(g, a.id, b.id) === 'career' && Math.random() < 0.78)) {
+            a.weapon = rand(KILL_WEAPONS);
+            g.currentEvents.push({
+              type: 'loot', tag: 'Supply Grab', a: a.id,
+              text: fmt(rand(BLOODBATH_LOOT), a, null, { W: a.weapon })
+            });
+            continue;
+          }
+          queue.splice(idx, 1);
+
+          // Stronger weighted victor
+          const aScore = a.aggression * 0.55 + a.survival * 0.35 + (a.weapon ? 0.18 : 0) + Math.random() * 0.5;
+          const bScore = b.aggression * 0.55 + b.survival * 0.35 + (b.weapon ? 0.18 : 0) + Math.random() * 0.5;
+          const killer = aScore >= bScore ? a : b;
+          const victim = killer === a ? b : a;
+          const weap = killer.weapon || rand(KILL_WEAPONS);
+          killer.weapon = weap;
+          killer.supplies = true;
+
+          if (Math.random() < 0.78) {
+            recordKill(
+              g, killer, victim,
+              fmt(rand(KILL_TEMPLATES), killer, victim, { W: weap }),
+              `Slain by ${killer.name} (${weap})`,
+              'Bloodbath'
+            );
+            killCount++;
+          } else {
+            g.currentEvents.push({
+              type: 'hazard', tag: 'Clash & Escape', a: killer.id, b: victim.id,
+              text: fmt(rand(DUEL_ESCAPE_TEMPLATES), killer, victim, { W: weap })
+            });
+          }
+        } else {
+          const weap = rand(KILL_WEAPONS);
+          a.weapon = weap;
+          a.supplies = Math.random() < 0.7;
+          g.currentEvents.push({
+            type: 'loot', tag: 'Cornucopia Loot', a: a.id,
+            text: fmt(rand(BLOODBATH_LOOT), a, null, { W: weap })
+          });
+        }
+      }
+      g.bloodbathDone = true;
+      return;
+    }
+
+    if (g.step === 'day') {
+      const arena = getArena(g);
+      const aliveNow = shuffle(aliveList(g));
+      const hazardMult = g.twist === 'double_trouble' ? 1.85 : 1.0;
+
+      // Ambient opener
+      g.currentEvents.push({
+        type: 'normal', tag: `${arena.name} • Day ${g.day}`, a: null,
+        text: rand(arena.weather)
+      });
+
+      // Forced anti-drag Gamemaker Feast / Event
+      const forceFeast = (g.quietDays >= 2 && aliveNow.length >= 3) || (aliveNow.length <= 6 && g.day >= 4 && Math.random() < 0.45);
+      if (forceFeast) {
+        g.currentEvents.push({
+          type: 'feast', tag: 'Gamemaker Announcement', a: null,
+          text: aliveNow.length <= 5
+            ? 'Siren blasts echo across the arena—a deadly sudden-death storm pushes every remaining tribute toward the center!'
+            : 'Trumpets blare across the sky: a Feast awaits at the Cornucopia with supplies each survivor desperately needs.'
+        });
+      }
+
+      // Arena-specific 1%-20% chance hazards
+      arena.hazards.forEach((hz) => {
+        if (Math.random() < Math.min(0.65, hz.chance * hazardMult) && aliveList(g).length > 2) {
+          const targets = shuffle(aliveList(g)).slice(0, Math.min(aliveList(g).length - 1, randInt(1, 2)));
+          targets.forEach((t) => {
+            if (!t.alive || aliveList(g).length <= 1) return;
+            const lethalChance = clamp(0.48 - t.survival * 0.25 + (g.twist === 'double_trouble' ? 0.14 : 0), 0.15, 0.72);
+            if (Math.random() < lethalChance) {
+              recordKill(g, null, t, `${esc(hz.intro)} ${fmt(rand(hz.kill), t)}`, hz.name, `Day ${g.day}`);
+            } else {
+              g.currentEvents.push({
+                type: 'hazard', tag: hz.name, a: t.id,
+                text: `${esc(hz.intro)} ${fmt(rand(hz.survive), t)}`
+              });
+            }
+          });
+        }
+      });
+
+      // Quarter Quell Mutant Swarm
+      if (g.twist === 'mutant_swarm' && aliveList(g).length > 1) {
+        const muttTarget = rand(aliveList(g));
+        if (Math.random() < 0.52) {
+          recordKill(g, null, muttTarget, `A pack of genetically engineered mutts hunts ${esc(muttTarget.name)} down past dusk.`, 'Mutant Mutt Pack', `Day ${g.day}`);
+        } else {
+          g.currentEvents.push({
+            type: 'hazard', tag: 'Mutant Swarm', a: muttTarget.id,
+            text: `${esc(muttTarget.name)} sprints over slick ground with snapping mutts inches behind ${getPronouns(muttTarget.pronouns).obj}, barely slipping free.`
+          });
+        }
+      }
+
+      // Sponsor Parachute (hidden Capitol appeal odds!)
+      if (g.twist !== 'no_sponsors' && aliveList(g).length > 1) {
+        aliveList(g).forEach((t) => {
+          if (Math.random() < clamp(t.appeal * 0.18 + (t.score >= 9 ? 0.08 : 0), 0.02, 0.28)) {
+            const item = rand(SPONSOR_ITEMS);
+            t.sponsors += 1;
+            t.survival = clamp(t.survival + 0.06, 0, 1);
+            t.supplies = true;
+            g.currentEvents.push({
+              type: 'sponsor', tag: 'Silver Parachute', a: t.id,
+              text: `A silver parachute drifts gently down to ${esc(t.name)} carrying ${item}.`
+            });
+          }
+        });
+      }
+
+      // Pair interactions & combat
+      const pool = shuffle(aliveList(g));
+      const acted = new Set();
+
+      while (pool.length > 0 && !checkVictory(g)) {
+        const a = pool.pop();
+        if (!a.alive || acted.has(a.id)) continue;
+
+        if (pool.length > 0 && Math.random() < (forceFeast ? 0.85 : 0.68)) {
+          const b = pool.pop();
+          if (!b.alive || acted.has(b.id)) { pool.push(a); continue; }
+          acted.add(a.id); acted.add(b.id);
+
+          const rel = getRel(g, a.id, b.id);
+          const sameDistWin = g.twist === 'district_duos' && a.district === b.district;
+          const isFriendly = rel === 'ally' || rel === 'career' || rel === 'romance' || rel === 'truce';
+          const killUrgency = (forceFeast ? 0.24 : 0) + (aliveList(g).length <= 5 ? 0.22 : 0) + (g.twist === 'all_victors' ? 0.12 : 0);
+
+          if (isFriendly && !sameDistWin && Math.random() < (0.14 + killUrgency * 0.55) && a.playstyle !== 'Loyal') {
+            // Dramatic betrayal!
+            const weap = a.weapon || rand(KILL_WEAPONS);
+            recordKill(g, a, b, fmt(rand(BETRAYAL_KILL_TEMPLATES), a, b, { W: weap }), `Betrayed by ${a.name}`, `Day ${g.day}`);
+          } else if (isFriendly && Math.random() < 0.78) {
+            if (rel === 'romance' || (Math.random() < 0.18 && g.twist !== 'no_alliances')) {
+              setRel(g, a.id, b.id, 'romance');
+              g.currentEvents.push({ type: 'romance', tag: 'Showmance', a: a.id, b: b.id, text: fmt(rand(INTERACTION_ROMANCE), a, b) });
+            } else {
+              g.currentEvents.push({ type: 'bond', tag: rel === 'career' ? 'Career Pack' : 'Allies', a: a.id, b: b.id, text: fmt(rand(INTERACTION_BOND), a, b) });
+            }
+          } else if (!sameDistWin && Math.random() < (0.38 + (rel === 'rival' ? 0.25 : 0) + killUrgency)) {
+            const aW = a.aggression * 0.45 + a.survival * 0.35 + (a.weapon ? 0.16 : 0) + Math.random() * 0.55;
+            const bW = b.aggression * 0.45 + b.survival * 0.35 + (b.weapon ? 0.16 : 0) + Math.random() * 0.55;
+            const killer = aW >= bW ? a : b;
+            const victim = killer === a ? b : a;
+            const weap = killer.weapon || rand(KILL_WEAPONS);
+            killer.weapon = weap;
+            if (Math.random() < 0.68 + killUrgency * 0.4) {
+              recordKill(g, killer, victim, fmt(rand(KILL_TEMPLATES), killer, victim, { W: weap }), `Slain by ${killer.name} (${weap})`, `Day ${g.day}`);
+            } else {
+              setRel(g, killer.id, victim.id, 'rival');
+              g.currentEvents.push({ type: 'hazard', tag: 'Narrow Escape', a: killer.id, b: victim.id, text: fmt(rand(DUEL_ESCAPE_TEMPLATES), killer, victim, { W: weap }) });
+            }
+          } else {
+            const roll = Math.random();
+            if (g.twist !== 'no_alliances' && roll < 0.48) {
+              setRel(g, a.id, b.id, 'ally');
+              g.currentEvents.push({ type: 'bond', tag: 'New Alliance', a: a.id, b: b.id, text: fmt(rand(INTERACTION_BOND), a, b) });
+            } else {
+              setRel(g, a.id, b.id, 'rival');
+              g.currentEvents.push({ type: 'rival', tag: 'Rivalry Sparked', a: a.id, b: b.id, text: fmt(rand(INTERACTION_RIVAL), a, b) });
+            }
+          }
+        } else {
+          acted.add(a.id);
+          const customPool = PLAYSTYLE_SOLO[a.playstyle];
+          const text = (customPool && Math.random() < 0.55) ? fmt(rand(customPool), a) : fmt(rand(SOLO_TEMPLATES), a);
+          g.currentEvents.push({ type: 'normal', tag: a.playstyle && a.playstyle !== 'None' ? a.playstyle : 'Survival', a: a.id, text });
+        }
+      }
+
+      if (g.fallenToday.length === 0) g.quietDays += 1;
+    }
+  }
+
+  /* ==================== RENDERING PLAY SCREENS ==================== */
+  const PHASE_STEPS = ['opening', 'training1', 'training2', 'training3', 'private', 'scores', 'interviews', 'arena_reveal', 'bloodbath', 'day'];
+
+  function stepLabel(g) {
+    const map = {
+      opening: 'Opening Ceremony',
+      training1: 'Training Day 1',
+      training2: 'Training Day 2',
+      training3: 'Training Day 3',
+      private: 'Private Sessions',
+      scores: 'Gamemaker Scores',
+      interviews: 'Interviews',
+      arena_reveal: 'Arena Reveal',
+      bloodbath: 'Cornucopia Bloodbath',
+      day: `Day ${g.day}`,
+      fallen: `The Fallen — ${g.day === 0 ? 'Bloodbath' : 'Day ' + g.day}`,
+      victor: 'Victor Crowned'
+    };
+    return map[g.step] || g.step;
+  }
+
+  function updatePlayTheme() {
+    const sc = $('#screen-play');
+    sc.classList.remove('theme-bloodbath', 'theme-fallen');
+    if (!state.activeGame) { fxMode = 'embers'; return; }
+    if (state.activeGame.step === 'bloodbath') {
+      sc.classList.add('theme-bloodbath');
+      fxMode = 'blood';
+    } else if (state.activeGame.step === 'fallen') {
+      sc.classList.add('theme-fallen');
+      fxMode = 'sky';
+    } else if (state.activeGame.step === 'victor') {
+      fxMode = 'embers';
+    } else {
+      fxMode = 'embers';
+    }
+  }
+
+  function renderEventCardHTML(g, ev) {
+    const A = ev.a ? getT(g, ev.a) : null;
+    const B = ev.b ? getT(g, ev.b) : null;
+    let avatars = '';
+    if (A && B) {
+      avatars = `<div class="event-avatars">
+        ${avatarHTML(A, 'sm')}
+        <span class="vs-slash">${ev.type === 'kill' ? '⚔' : ev.type === 'romance' ? '♥' : ev.type === 'bond' ? '+' : '•'}</span>
+        ${avatarHTML(B, 'sm', ev.type === 'kill' ? 'dead' : '')}
+      </div>`;
+    } else if (A) {
+      avatars = `<div class="event-avatars">${avatarHTML(A, 'sm', ev.type === 'kill' ? 'dead' : '')}<span style="font-size:0.75rem;color:var(--muted);">District ${A.district}${A.playstyle && A.playstyle !== 'None' ? ' • ' + esc(A.playstyle) : ''}</span></div>`;
+    }
+    return `
+      <div class="event-card ${ev.type || ''}">
+        <div class="event-tag">${esc(ev.tag || '')}</div>
+        ${avatars}
+        <div class="event-text">${ev.text}</div>
+      </div>`;
+  }
+
+  function renderPlayScreen() {
+    const g = state.activeGame;
+    if (!g) return;
+    updatePlayTheme();
+
+    const alive = aliveList(g);
+    $('#play-header-title').innerHTML = `${esc(stepLabel(g))}<small>${esc(g.title)} • ${alive.length}/${g.tributes.length} alive</small>`;
+
+    // Phase progress bar
+    const curIdx = g.step === 'fallen' || g.step === 'victor' ? PHASE_STEPS.length : PHASE_STEPS.indexOf(g.step);
+    $('#phase-strip').innerHTML = PHASE_STEPS.map((st, idx) =>
+      `<div class="phase-dot ${idx < curIdx ? 'done' : idx === curIdx ? 'active' : ''}"></div>`
+    ).join('');
+
+    const body = $('#play-content');
+    const foot = $('#play-footer');
+
+    /* --- SCORE RESULTS --- */
+    if (g.step === 'scores') {
+      const blind = g.twist === 'blind_scores';
+      const sorted = g.tributes.slice().sort((a, b) => b.score - a.score || a.district - b.district);
+      body.innerHTML = `
+        <div class="card" style="text-align:center;margin-bottom:12px;">
+          <div class="serif gold-text" style="font-size:0.9rem;letter-spacing:0.14em;">TELEVISED SCORE REVEAL</div>
+          <p style="font-size:0.78rem;color:var(--muted);margin:4px 0 0;">${blind ? 'Blind Scores Quell active — ratings remain classified!' : 'Higher scores raise sponsor odds and paint bigger targets.'}</p>
+        </div>
+        ${sorted.map((t) => {
+          const cls = blind ? '' : (t.score >= 10 ? 'elite' : t.score <= 4 ? 'low' : '');
+          return `<div class="score-row ${cls}">
+            ${avatarHTML(t, 'sm')}
+            <div style="flex:1;min-width:0;">
+              <strong style="font-size:0.92rem;">${esc(t.name)}</strong>
+              <div style="font-size:0.72rem;color:var(--muted);">District ${t.district}${t.volunteered ? ' • Volunteer' : ''}</div>
+            </div>
+            <div class="score-num">${blind ? '??' : t.score}</div>
+          </div>`;
+        }).join('')}
+      `;
+      foot.innerHTML = `<button class="btn-gold" id="btn-advance">Continue to Interviews</button>`;
+      $('#btn-advance').onclick = () => advanceStep();
+      return;
+    }
+
+    /* --- ARENA REVEAL --- */
+    if (g.step === 'arena_reveal') {
+      const arena = getArena(g);
+      document.documentElement.style.setProperty('--arena-accent', arena.accent);
+      body.innerHTML = `
+        <div class="arena-banner">
+          <div class="badge">ARENA REVEALED</div>
+          <h2>${esc(arena.name)}</h2>
+          <p>${esc(arena.desc)}</p>
+          <hr class="gold-line" />
+          <div style="font-size:0.72rem;letter-spacing:0.12em;color:var(--gold-bright);text-transform:uppercase;margin-bottom:6px;font-weight:700;">Signature Arena Hazards</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
+            ${arena.hazards.map((h) => `<span class="badge slate">${esc(h.name)}</span>`).join('')}
+          </div>
+          ${g.twist ? `<div style="margin-top:12px;"><span class="badge crimson">Quarter Quell: ${esc(QUELL_LABELS[g.twist])}</span></div>` : ''}
+        </div>
+        <div class="card" style="text-align:center;color:var(--muted);font-size:0.86rem;">
+          Twenty-four launch plates rise into blinding light. Ten seconds remain until the Cornucopia gong sounds.
+        </div>
+      `;
+      foot.innerHTML = `<button class="btn-crimson" id="btn-advance">Sound the Gong — Bloodbath</button>`;
+      $('#btn-advance').onclick = () => advanceStep();
+      return;
+    }
+
+    /* --- EXTRA STYLIZED: CORNUCOPIA BLOODBATH --- */
+    if (g.step === 'bloodbath') {
+      const shown = g.currentEvents.slice(0, state.revealLimit);
+      const remaining = g.currentEvents.length - shown.length;
+      const fallenInShown = shown.filter((e) => e.type === 'kill').length;
+      const aliveCount = g.tributes.length - g.fallenToday.length;
+
+      body.innerHTML = `
+        <div class="bloodbath-hero">
+          <div class="bb-ribbon">DAY 1 • GONG SOUNDED</div>
+          <div class="bb-title">THE BLOODBATH</div>
+          <div style="font-size:0.78rem;color:#e0b8bc;">Steel glints across the Cornucopia inside ${esc(getArena(g).name)}.</div>
+          <div class="bb-stats">
+            <div class="bb-stat-box"><strong>${g.tributes.length}</strong><span>Entered</span></div>
+            <div class="bb-stat-box dead-count"><strong>${g.fallenToday.length}</strong><span>Fallen</span></div>
+            <div class="bb-stat-box"><strong>${aliveCount}</strong><span>Remaining</span></div>
+          </div>
+        </div>
+        ${remaining > 0 ? `<div class="reveal-bar">
+          <button class="pill-btn crimson" id="btn-reveal-one" style="justify-content:center;">Next Moment (${remaining} left)</button>
+          <button class="pill-btn gold" id="btn-reveal-all" style="justify-content:center;">Reveal All</button>
+        </div>` : ''}
+        ${shown.map((e) => renderEventCardHTML(g, e)).join('')}
+        ${remaining === 0 ? `<div class="card" style="border-color:rgba(255,95,105,0.45);background:rgba(42,10,14,0.85);text-align:center;">
+          <strong class="serif" style="color:#ff9ba2;letter-spacing:0.1em;">BLOODBATH COMPLETE</strong>
+          <div style="font-size:0.82rem;color:#e2d2d4;margin-top:4px;">${g.fallenToday.length} cannon${g.fallenToday.length === 1 ? '' : 's'} echoed across the opening chaos (${fallenInShown} shown).</div>
+        </div>` : ''}
+      `;
+      if (remaining > 0) {
+        $('#btn-reveal-one').onclick = () => { state.revealLimit += 1; renderPlayScreen(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); };
+        $('#btn-reveal-all').onclick = () => { state.revealLimit = Infinity; renderPlayScreen(); };
+      }
+      foot.innerHTML = `<button class="btn-crimson" id="btn-advance">${g.fallenToday.length ? 'Night Sky — View the Fallen' : 'Proceed to Day 1'}</button>`;
+      $('#btn-advance').onclick = () => advanceStep();
+      return;
+    }
+
+    /* --- EXTRA STYLIZED: FALLEN TRIBUTES NIGHT SKY --- */
+    if (g.step === 'fallen') {
+      const fallen = g.fallenToday.map((id) => getT(g, id)).filter(Boolean);
+      const starsHTML = Array.from({ length: 28 }).map((_, i) => {
+        const left = (i * 37) % 98 + 1;
+        const top = (i * 53) % 92 + 2;
+        const delay = (i * 0.27).toFixed(2);
+        return `<span class="star" style="left:${left}%;top:${top}%;animation-delay:${delay}s;"></span>`;
+      }).join('');
+
+      body.innerHTML = `
+        <div class="sky-stage">
+          <div class="sky-stars">${starsHTML}</div>
+          <svg class="sky-seal" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="46" stroke="#bcd2f5" stroke-width="2" stroke-dasharray="4 4"/>
+            <path d="M60 30 C66 42, 74 49, 72 64 C71 75, 66 80, 60 82 C54 80, 49 75, 48 64 C47 54, 53 48, 55 43 C56 48, 58 50, 59 50 C57 42, 58 36, 60 30Z" stroke="#eef3fc" stroke-width="2.4" fill="rgba(180,210,255,0.16)"/>
+          </svg>
+          <div class="sky-kicker">Capitol Anthem • Night Sky</div>
+          <h2 class="sky-title">THE FALLEN</h2>
+          <div class="badge" style="border-color:rgba(190,215,255,0.45);color:#dce8ff;background:rgba(40,60,100,0.35);">
+            ${fallen.length} Cannon${fallen.length === 1 ? '' : 's'} Sounded • ${alive.length} Remain
+          </div>
+
+          <div class="sky-grid">
+            ${fallen.length ? fallen.map((t) => {
+              const rank = alive.length + (fallen.length - fallen.indexOf(t));
+              return `
+                <div class="sky-tribute">
+                  <div class="sky-portrait-wrap">${avatarHTML(t, 'lg', 'dead')}</div>
+                  <div class="sky-info">
+                    <div class="sky-district">District ${t.district}</div>
+                    <div class="sky-name">${esc(t.name)}</div>
+                    <div class="sky-cause">${esc(t.deathCause)}</div>
+                  </div>
+                  <div class="sky-place">#${rank}</div>
+                </div>`;
+            }).join('') : `<div style="padding:26px 12px;color:#aebcd4;font-style:italic;font-size:0.9rem;">The night sky glows dark and empty. Zero cannons sounded today.</div>`}
+          </div>
+        </div>
+      `;
+      const winner = checkVictory(g);
+      foot.innerHTML = `<button class="btn-gold" id="btn-advance">${winner ? 'Crown the Victor' : `Begin Day ${g.day + 1}`}</button>`;
+      $('#btn-advance').onclick = () => advanceStep();
+      return;
+    }
+
+    /* --- VICTOR CROWNING & PLACEMENT TABLE --- */
+    if (g.step === 'victor') {
+      const winners = g.winners.map((id) => getT(g, id)).filter(Boolean);
+      const ranked = g.tributes.slice().sort((a, b) => {
+        if (a.alive && !b.alive) return -1;
+        if (!a.alive && b.alive) return 1;
+        const da = a.deathDay === 'Bloodbath' ? 0 : parseInt((a.deathDay || '').replace(/\D/g, ''), 10) || 0;
+        const db = b.deathDay === 'Bloodbath' ? 0 : parseInt((b.deathDay || '').replace(/\D/g, ''), 10) || 0;
+        if (da !== db) return db - da;
+        return b.kills - a.kills;
+      });
+      body.innerHTML = `
+        <div class="victor-hero">
+          <div class="badge">${esc(g.title)}</div>
+          <div class="victor-avatars">${winners.map((w) => avatarHTML(w, 'lg')).join('')}</div>
+          <div class="serif gold-text" style="font-size:1.45rem;font-weight:800;letter-spacing:0.1em;">
+            ${winners.length ? esc(winners.map((w) => w.name).join(' & ')) : 'No Survivor'}
+          </div>
+          <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">
+            ${winners.length ? `Victor${winners.length > 1 ? 's' : ''} • District ${winners[0].district} • ${winners.reduce((s, w) => s + w.kills, 0)} Kill${winners.reduce((s, w) => s + w.kills, 0) === 1 ? '' : 's'}` : ''}
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px;">
+            <span class="badge slate">${esc(getArena(g).name)}</span>
+            <span class="badge slate">${g.day} Day${g.day === 1 ? '' : 's'}</span>
+            ${g.twist ? `<span class="badge crimson">${esc(QUELL_LABELS[g.twist])}</span>` : ''}
+          </div>
+        </div>
+        <div class="serif gold-text" style="font-size:0.82rem;letter-spacing:0.12em;margin:12px 0 8px;font-weight:700;">FINAL PLACEMENTS</div>
+        ${ranked.map((t, i) => `
+          <div class="place-row ${t.alive ? 'victor' : ''}">
+            <div class="place-rank">#${i + 1}</div>
+            ${avatarHTML(t, 'sm', t.alive ? '' : 'dead')}
+            <div class="place-meta">
+              <strong>${esc(t.name)} <span style="color:var(--muted);font-weight:500;">(D${t.district})</span></strong>
+              <span>${t.alive ? 'VICTOR' : `${esc(t.deathDay)} • ${esc(t.deathCause)}`}</span>
+            </div>
+            <span class="badge ${t.kills ? 'crimson' : 'slate'}">${t.kills} K</span>
+          </div>
+        `).join('')}
+      `;
+      foot.innerHTML = `<button class="btn-gold" id="btn-back-menu">Return to Capitol Menu</button>`;
+      $('#btn-back-menu').onclick = () => showScreen('menu');
+      return;
+    }
+
+    /* --- STANDARD EVENT FEED (Opening, Training, Private, Interviews, Arena Day) --- */
+    const arena = getArena(g);
+    const shown = g.currentEvents.slice(0, state.revealLimit);
+    const remaining = g.currentEvents.length - shown.length;
+
+    let headBanner = '';
+    if (g.step === 'day') {
+      headBanner = `<div class="card" style="border-color:${arena.accent};background:linear-gradient(135deg,color-mix(in srgb,${arena.accent} 18%,#11141c),#0d1016);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:0.65rem;letter-spacing:0.14em;text-transform:uppercase;color:${arena.accent};font-weight:800;">${esc(arena.name)}</div>
+          <div class="serif" style="font-size:1.12rem;font-weight:700;">Day ${g.day} in the Arena</div>
+        </div>
+        <span class="badge ${g.fallenToday.length ? 'crimson' : 'emerald'}">${g.fallenToday.length} Fallen Today</span>
+      </div>`;
+    }
+
+    body.innerHTML = `
+      ${headBanner}
+      ${remaining > 0 ? `<div class="reveal-bar">
+        <button class="pill-btn gold" id="btn-reveal-one" style="justify-content:center;">Next Event (${remaining} left)</button>
+        <button class="pill-btn" id="btn-reveal-all" style="justify-content:center;">Reveal All</button>
+      </div>` : ''}
+      ${shown.map((e) => renderEventCardHTML(g, e)).join('')}
+    `;
+
+    if (remaining > 0) {
+      $('#btn-reveal-one').onclick = () => { state.revealLimit += 1; renderPlayScreen(); };
+      $('#btn-reveal-all').onclick = () => { state.revealLimit = Infinity; renderPlayScreen(); };
+    }
+
+    const nextLabels = {
+      opening: 'Continue to Training Day 1',
+      training1: 'Continue to Training Day 2',
+      training2: 'Continue to Training Day 3',
+      training3: 'Private Sessions with Gamemakers',
+      private: 'Reveal Gamemaker Scores',
+      interviews: 'Enter the Arena',
+      day: 'Night Sky — Fallen Tributes'
+    };
+    foot.innerHTML = `<button class="btn-gold" id="btn-advance">${nextLabels[g.step] || 'Continue'}</button>`;
+    $('#btn-advance').onclick = () => advanceStep();
+  }
+
+  function advanceStep() {
+    const g = state.activeGame;
+    if (!g) return;
+    state.revealLimit = Infinity;
+
+    const seq = {
+      opening: 'training1',
+      training1: 'training2',
+      training2: 'training3',
+      training3: 'private',
+      private: 'scores',
+      scores: 'interviews',
+      interviews: 'arena_reveal',
+      arena_reveal: 'bloodbath',
+      bloodbath: () => (g.fallenToday.length ? 'fallen' : 'day'),
+      day: 'fallen',
+      fallen: () => (checkVictory(g) ? 'victor' : 'day')
+    };
+
+    const next = typeof seq[g.step] === 'function' ? seq[g.step]() : seq[g.step];
+    g.step = next;
+
+    if (next === 'arena_reveal') g.arenaRevealed = true;
+    if (next === 'day') {
+      g.day += 1;
+      generateStepEvents(g);
+    } else if (next !== 'fallen' && next !== 'victor') {
+      generateStepEvents(g);
+    }
+
+    if (next === 'victor') {
+      const winners = checkVictory(g) || aliveList(g);
+      g.winners = winners.map((w) => w.id);
+      archiveGame(g);
+      state.activeGame = null;
+      saveAll();
+      // Temporarily render victor from archive state without keeping Resume active
+      state.activeGame = g;
+      renderPlayScreen();
+      state.activeGame = null;
+      return;
+    }
+
+    saveAll();
+    renderPlayScreen();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function archiveGame(g) {
+    const winners = g.winners.map((id) => getT(g, id)).filter(Boolean);
+    const ranked = g.tributes.slice().sort((a, b) => {
+      if (a.alive && !b.alive) return -1;
+      if (!a.alive && b.alive) return 1;
+      const da = a.deathDay === 'Bloodbath' ? 0 : parseInt((a.deathDay || '').replace(/\D/g, ''), 10) || 0;
+      const db = b.deathDay === 'Bloodbath' ? 0 : parseInt((b.deathDay || '').replace(/\D/g, ''), 10) || 0;
+      return db - da || b.kills - a.kills;
+    });
+    state.history.unshift({
+      id: g.id,
+      title: g.title,
+      date: g.createdAt,
+      arenaName: getArena(g).name,
+      twist: g.twist,
+      days: g.day,
+      winners: winners.map((w) => ({ name: w.name, district: w.district, kills: w.kills })),
+      placements: ranked.map((t, i) => ({
+        rank: i + 1, name: t.name, district: t.district, alive: t.alive,
+        deathDay: t.deathDay, deathCause: t.deathCause, kills: t.kills
+      })),
+      highlights: g.logHighlights.slice(0, 40)
+    });
+  }
+
+  /* ==================== BONDS / ROSTER MODAL ==================== */
+  function openBondsModal() {
+    if (!state.activeGame) return;
+    renderBondsTab();
+    $('#modal-bonds').classList.add('open');
+  }
+
+  function renderBondsTab() {
+    const g = state.activeGame;
+    if (!g) return;
+    $('#tab-bonds-alive').classList.toggle('active', state.bondsTab === 'alive');
+    $('#tab-bonds-rels').classList.toggle('active', state.bondsTab === 'rels');
+    $('#tab-bonds-fallen').classList.toggle('active', state.bondsTab === 'fallen');
+
+    const body = $('#bonds-body');
+    if (state.bondsTab === 'alive') {
+      const list = aliveList(g).sort((a, b) => a.district - b.district);
+      body.innerHTML = list.map((t) => `
+        <div class="place-row">
+          ${avatarHTML(t, 'sm')}
+          <div class="place-meta">
+            <strong>${esc(t.name)} <span style="color:var(--muted);font-weight:500;">D${t.district}</span></strong>
+            <span>${t.playstyle !== 'None' ? esc(t.playstyle) : 'Dynamic'}${t.weapon ? ' • ' + esc(t.weapon) : ''}${t.sponsors ? ` • ${t.sponsors}🎁` : ''}</span>
+          </div>
+          <span class="badge ${t.kills ? 'crimson' : 'slate'}">${t.kills} K</span>
+        </div>`).join('') || '<div class="empty-state">No tributes remain alive.</div>';
+    } else if (state.bondsTab === 'fallen') {
+      const fallen = g.tributes.filter((t) => !t.alive);
+      body.innerHTML = fallen.map((t) => `
+        <div class="place-row">
+          ${avatarHTML(t, 'sm', 'dead')}
+          <div class="place-meta">
+            <strong>${esc(t.name)} <span style="color:var(--muted);font-weight:500;">D${t.district}</span></strong>
+            <span>${esc(t.deathDay)} • ${esc(t.deathCause)}</span>
+          </div>
+          <span class="badge slate">${t.kills} K</span>
+        </div>`).join('') || '<div class="empty-state">Nobody has fallen yet.</div>';
+    } else {
+      const entries = Object.entries(g.rels).map(([k, v]) => {
+        const [aId, bId] = k.split('|');
+        const a = getT(g, aId), b = getT(g, bId);
+        if (!a || !b || (!a.alive && !b.alive)) return null;
+        return { a, b, type: v.type };
+      }).filter(Boolean);
+      const badgeMap = {
+        career: { cls: 'amber', label: 'Career Pack' },
+        ally: { cls: 'emerald', label: 'Allies' },
+        romance: { cls: 'pink', label: 'Showmance' },
+        rival: { cls: 'crimson', label: 'Rivals' },
+        truce: { cls: 'slate', label: 'Truce' }
+      };
+      body.innerHTML = entries.map((r) => {
+        const b = badgeMap[r.type] || { cls: 'slate', label: r.type };
+        return `<div class="place-row">
+          ${avatarHTML(r.a, 'xs', r.a.alive ? '' : 'dead')}
+          ${avatarHTML(r.b, 'xs', r.b.alive ? '' : 'dead')}
+          <div class="place-meta"><strong>${esc(r.a.name)} &amp; ${esc(r.b.name)}</strong><span>D${r.a.district} &amp; D${r.b.district}</span></div>
+          <span class="badge ${b.cls}">${b.label}</span>
+        </div>`;
+      }).join('') || '<div class="empty-state">No active alliances, packs, romances, or rivalries yet.</div>';
+    }
+  }
+
+  /* ==================== PAST GAMES ==================== */
+  function renderHistory() {
+    $('#history-count').textContent = `${state.history.length} archived`;
+    const list = $('#history-list');
+    if (!state.history.length) {
+      list.innerHTML = `<div class="empty-state">No completed Games yet. Finish a run to crown your first Victor!</div>`;
+      return;
+    }
+    list.innerHTML = state.history.map((h) => `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+          <div>
+            <div class="serif gold-text" style="font-size:1.05rem;font-weight:700;">${esc(h.title)}</div>
+            <div style="font-size:0.75rem;color:var(--muted);margin:3px 0 8px;">${esc(h.arenaName)} • ${h.days} Days • ${esc(h.date)}</div>
+          </div>
+          <button class="btn-ghost-danger" data-del-past="${h.id}">Delete</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <span class="badge">Victor: ${esc((h.winners || []).map((w) => w.name).join(' & ') || 'None')}</span>
+          ${h.twist ? `<span class="badge crimson">${esc(QUELL_LABELS[h.twist] || h.twist)}</span>` : ''}
+        </div>
+        <button class="btn-outline" data-view-past="${h.id}" style="padding:9px;">View Placements &amp; Log</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-view-past]').forEach((b) => {
+      b.onclick = () => {
+        const h = state.history.find((x) => x.id === b.dataset.viewPast);
+        if (!h) return;
+        $('#past-modal-title').textContent = h.title;
+        $('#past-modal-body').innerHTML = `
+          <div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;">
+            <span class="badge">${esc(h.arenaName)}</span>
+            <span class="badge slate">${h.days} Days</span>
+            ${h.twist ? `<span class="badge crimson">${esc(QUELL_LABELS[h.twist] || h.twist)}</span>` : ''}
+          </div>
+          <div class="serif gold-text" style="font-size:0.78rem;letter-spacing:0.1em;margin:8px 0 6px;">PLACEMENTS</div>
+          ${h.placements.map((p) => `
+            <div class="place-row ${p.alive ? 'victor' : ''}">
+              <div class="place-rank">#${p.rank}</div>
+              <div class="place-meta"><strong>${esc(p.name)} (D${p.district})</strong><span>${p.alive ? 'VICTOR' : esc(p.deathDay) + ' • ' + esc(p.deathCause)}</span></div>
+              <span class="badge ${p.kills ? 'crimson' : 'slate'}">${p.kills} K</span>
+            </div>`).join('')}
+          ${(h.highlights && h.highlights.length) ? `<div class="serif gold-text" style="font-size:0.78rem;letter-spacing:0.1em;margin:14px 0 6px;">KEY ELIMINATION LOG</div>
+          <div style="font-size:0.78rem;color:#c9cdd8;line-height:1.55;">${h.highlights.map((l) => `• ${esc(l)}`).join('<br/>')}</div>` : ''}
+        `;
+        $('#modal-past').classList.add('open');
+      };
+    });
+    list.querySelectorAll('[data-del-past]').forEach((b) => {
+      b.onclick = () => {
+        if (!confirm('Delete this archived Games?')) return;
+        state.history = state.history.filter((x) => x.id !== b.dataset.delPast);
+        saveAll();
+        renderHistory();
+      };
+    });
+  }
+
+  /* ==================== EVENT BINDINGS ==================== */
+  function bindEvents() {
+    $('#btn-play').onclick = () => showScreen('menu');
+
+    document.querySelectorAll('[data-nav]').forEach((b) => {
+      b.onclick = () => showScreen(b.dataset.nav);
+    });
+
+    $('#menu-resume').onclick = () => {
+      if (state.activeGame && state.activeGame.step !== 'victor') {
+        renderPlayScreen();
+        showScreen('play');
+      } else {
+        showToast('No active Games — tap Create New Games!');
+      }
+    };
+    $('#menu-new').onclick = openNewGames;
+    $('#menu-tributes').onclick = () => showScreen('tributes');
+    $('#menu-history').onclick = () => showScreen('history');
+
+    // Tributes
+    $('#btn-add-tribute').onclick = () => openTributeForm(null);
+    $('#tribute-search').oninput = (e) => { state.tributeSearch = e.target.value; renderTributes(); };
+    $('#btn-form-back').onclick = () => showScreen('tributes');
+    $('#tribute-photo-box').onclick = () => $('#tribute-photo-input').click();
+    $('#tribute-photo-input').onchange = (e) => handlePhotoUpload(e.target.files[0]);
+    $('#btn-clear-photo').onclick = () => { state.draftPhoto = null; syncPhotoPreview(); };
+    $('#btn-save-tribute').onclick = () => saveTribute(false);
+    $('#btn-save-another').onclick = () => saveTribute(true);
+
+    // Create New Games Options
+    $('#opt-quell').onchange = (e) => {
+      $('#opt-quell-select').style.display = e.target.checked ? 'block' : 'none';
+    };
+    $('#opt-pick-arena').onchange = (e) => {
+      $('#opt-arena-select').style.display = e.target.checked ? 'block' : 'none';
+    };
+    $('#btn-to-reaping').onclick = () => {
+      state.reapingDraft.title = $('#games-title-input').value.trim() || 'Hunger Games';
+      state.reapingDraft.volunteers = $('#opt-volunteers').checked;
+      state.reapingDraft.quellOn = $('#opt-quell').checked;
+      state.reapingDraft.quellTwist = $('#opt-quell-select').value;
+      state.reapingDraft.pickArena = $('#opt-pick-arena').checked;
+      state.reapingDraft.arenaId = $('#opt-arena-select').value;
+      initReapingDraftSlots();
+      renderReaping();
+      showScreen('reaping');
+    };
+
+    // Reaping
+    $('#btn-reap-fill').onclick = () => fillReapingEmpty(false);
+    $('#btn-reap-random').onclick = () => fillReapingEmpty(true);
+    $('#btn-reap-clear').onclick = () => { initReapingDraftSlots(); renderReaping(); };
+    $('#btn-reaping-next').onclick = () => {
+      if (getSlottedSet().size < 24) { showToast('Fill all 24 tribute slots first!'); return; }
+      if (state.reapingDraft.volunteers && !state.reapingDraft.volChecked) {
+        runVolunteerCheck();
+      } else {
+        startNewGameObject();
+      }
+    };
+
+    // Picker modal
+    $('#picker-close').onclick = () => $('#modal-picker').classList.remove('open');
+    $('#picker-search').oninput = renderPickerList;
+    $('#modal-picker').onclick = (e) => { if (e.target === $('#modal-picker')) $('#modal-picker').classList.remove('open'); };
+
+    // Bonds modal
+    $('#btn-open-bonds').onclick = openBondsModal;
+    $('#bonds-close').onclick = () => $('#modal-bonds').classList.remove('open');
+    $('#modal-bonds').onclick = (e) => { if (e.target === $('#modal-bonds')) $('#modal-bonds').classList.remove('open'); };
+    $('#tab-bonds-alive').onclick = () => { state.bondsTab = 'alive'; renderBondsTab(); };
+    $('#tab-bonds-rels').onclick = () => { state.bondsTab = 'rels'; renderBondsTab(); };
+    $('#tab-bonds-fallen').onclick = () => { state.bondsTab = 'fallen'; renderBondsTab(); };
+
+    // Past modal
+    $('#past-close').onclick = () => $('#modal-past').classList.remove('open');
+    $('#modal-past').onclick = (e) => { if (e.target === $('#modal-past')) $('#modal-past').classList.remove('open'); };
+
+    // Save & back to menu
+    $('#btn-play-menu').onclick = () => { saveAll(); showScreen('menu'); };
+  }
+
+  /* ==================== INIT ==================== */
+  loadAll();
+  initFXCanvas();
+  bindEvents();
+  renderMenu();
+})();
+</script>
+</body>
+</html>
